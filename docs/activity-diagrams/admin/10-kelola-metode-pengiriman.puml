@@ -1,0 +1,48 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Metode Pengiriman
+|Admin|
+start
+:Membuka menu "Metode Pengiriman";
+|Sistem|
+:Tampilkan tabel metode pengiriman
+(cari, filter, status aktif, urut);
+|Admin|
+if (Aksi?) then (Tambah)
+  :Klik "Buat";
+  :Mengisi form: nama, kode, deskripsi, ongkos,\nestimasi hari, urutan, status aktif;
+  |Sistem|
+  :Validasi (nama & ongkos wajib);
+  if (Valid?) then (ya)
+    :Simpan data & tampilkan notifikasi sukses;
+  else (tidak)
+    :Tampilkan pesan error pada field;
+  endif
+elseif () then (Ubah)
+  |Admin|
+  :Klik "Edit" pada baris;
+  :Mengubah data;
+  |Sistem|
+  if (Valid?) then (ya)
+    :Simpan perubahan;
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+else (Hapus)
+  |Admin|
+  :Pilih data & klik "Hapus";
+  :Konfirmasi penghapusan;
+  |Sistem|
+  :Hapus data;
+endif
+|Admin|
+:Melihat tabel yang sudah diperbarui;
+stop
+@enduml

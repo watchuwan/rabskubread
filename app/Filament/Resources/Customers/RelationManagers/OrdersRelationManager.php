@@ -3,15 +3,7 @@
 namespace App\Filament\Resources\Customers\RelationManagers;
 
 use App\Filament\Resources\Orders\OrderResource;
-use App\Models\ShippingMethod;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
+use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -21,87 +13,18 @@ class OrdersRelationManager extends RelationManager
 {
     protected static string $relationship = 'orders';
 
+    /**
+     * Read-only list: orders are created by checkout and changed only from the
+     * Order edit page (status transitions), never inline here.
+     */
+    public function isReadOnly(): bool
+    {
+        return true;
+    }
+
     public function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                TextInput::make('order_number')
-                    ->label('Nomor Order')
-                    ->required()
-                    ->maxLength(255)
-                    ->default(fn () => 'ORD-' . strtoupper(uniqid())),
-
-                Select::make('status')
-                    ->label('Status')
-                    ->options([
-                        'pending'    => 'Pending',
-                        'processing' => 'Processing',
-                        'shipped'    => 'Shipped',
-                        'completed'  => 'Completed',
-                        'cancelled'  => 'Cancelled',
-                    ])
-                    ->required()
-                    ->default('processing'),
-
-                Select::make('address_id')
-                    ->label('Alamat Pengiriman')
-                    ->options(fn () => $this->getOwnerRecord()
-                        ->addresses()
-                        ->get()
-                        ->pluck('label', 'id'))
-                    ->required(),
-
-                Select::make('shipping_method_id')
-                    ->label('Metode Pengiriman')
-                    ->options(fn () => ShippingMethod::where('is_active', true)->pluck('name', 'id'))
-                    ->required()
-                    ->reactive()
-                    ->afterStateUpdated(function ($state, callable $set) {
-                        if ($state) {
-                            $method = ShippingMethod::find($state);
-                            $set('shipping_cost', $method?->cost ?? 0);
-                        }
-                    }),
-
-                Select::make('voucher_id')
-                    ->label('Voucher')
-                    ->relationship('voucher', 'code')
-                    ->searchable()
-                    ->preload()
-                    ->nullable(),
-
-                Textarea::make('notes')
-                    ->label('Catatan (dari WA)')
-                    ->rows(2)
-                    ->columnSpanFull(),
-
-                TextInput::make('subtotal')
-                    ->label('Subtotal')
-                    ->required()
-                    ->numeric()
-                    ->prefix('Rp')
-                    ->default(0),
-
-                TextInput::make('shipping_cost')
-                    ->label('Biaya Pengiriman')
-                    ->required()
-                    ->numeric()
-                    ->prefix('Rp')
-                    ->default(0),
-
-                TextInput::make('voucher_discount')
-                    ->label('Diskon Voucher')
-                    ->numeric()
-                    ->prefix('Rp')
-                    ->default(0),
-
-                TextInput::make('total_amount')
-                    ->label('Total')
-                    ->required()
-                    ->numeric()
-                    ->prefix('Rp')
-                    ->default(0),
-            ]);
+        return $schema->components([]);
     }
 
     public function table(Table $table): Table
@@ -122,9 +45,10 @@ class OrdersRelationManager extends RelationManager
                         'shipped'    => 'primary',
                         'completed'  => 'success',
                         'cancelled'  => 'danger',
+                        'refunded'   => 'gray',
                         default      => 'gray',
                     })
-                    ->formatStateUsing(fn ($state) => ucfirst($state))
+                    ->formatStateUsing(fn ($state) => __("filament.order_status.{$state}"))
                     ->sortable(),
                 TextColumn::make('total_amount')
                     ->label('Total')
@@ -138,20 +62,11 @@ class OrdersRelationManager extends RelationManager
                     ->dateTime('d M Y H:i')
                     ->sortable(),
             ])
-            ->headerActions([
-                CreateAction::make()
-                    ->label('Buat Order Manual')
-                    ->successRedirectUrl(fn ($record) => OrderResource::getUrl('edit', ['record' => $record])),
-            ])
             ->recordActions([
-                EditAction::make()
+                Action::make('open')
+                    ->label('Kelola Pesanan')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn ($record) => OrderResource::getUrl('edit', ['record' => $record])),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }

@@ -1,0 +1,27 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Unduh Invoice
+|Pengguna|
+start
+:Klik "Unduh Invoice" di detail pesanan;
+|Sistem|
+if (Login & pesanan milik pelanggan?) then (tidak)
+  :Tampilkan 403;
+  stop
+else (ya)
+endif
+:Susun invoice: nomor pesanan, tanggal,
+alamat dari snapshot pesanan, item & harga,
+diskon, PPN 11%, ongkir & total;
+:Buat file PDF;
+|Pengguna|
+:Mengunduh & menyimpan invoice PDF;
+stop
+@enduml

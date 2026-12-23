@@ -75,4 +75,18 @@ class AddressResource extends Resource
             'edit' => EditAddress::route('/{record}/edit'),
         ];
     }
+
+    /** A customer has at most one default address: unset the others when this one is default. */
+    public static function enforceSingleDefault(\App\Models\Address $address): void
+    {
+        if (! $address->is_default) {
+            return;
+        }
+
+        \App\Models\Address::query()
+            ->where('customer_id', $address->customer_id)
+            ->whereKeyNot($address->getKey())
+            ->where('is_default', true)
+            ->update(['is_default' => false]);
+    }
 }

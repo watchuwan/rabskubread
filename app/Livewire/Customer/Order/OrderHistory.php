@@ -4,6 +4,7 @@ namespace App\Livewire\Customer\Order;
 
 use App\Models\Order;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -12,6 +13,7 @@ class OrderHistory extends Component
 {
     use WithPagination;
 
+    #[Url(as: 'status', except: '')]
     public string $statusFilter = '';
 
     public function updatingStatusFilter(): void
@@ -25,10 +27,10 @@ class OrderHistory extends Component
         
         $query = Order::query()
             ->where('customer_id', $customer->id)
-            ->with(['items.product'])
+            ->with(['items.product' => fn ($q) => $q->withTrashed()])
             ->orderBy('created_at', 'desc');
 
-        if ($this->statusFilter) {
+        if (in_array($this->statusFilter, Order::STATUSES, true)) {
             $query->where('status', $this->statusFilter);
         }
 

@@ -34,7 +34,8 @@ class OrderPolicy
 
     public function delete(AuthUser $authUser, Order $order): bool
     {
-        return $authUser->can('Delete:Order');
+        // Active orders must be cancelled first so stock & voucher usage are released.
+        return $authUser->can('Delete:Order') && $order->isDeletable();
     }
 
     public function restore(AuthUser $authUser, Order $order): bool

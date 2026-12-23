@@ -2,27 +2,27 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Order;
+use App\Filament\Widgets\Support\Revenue;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class RevenueStats extends BaseWidget
 {
+    use HasWidgetShield;
+
     protected function getStats(): array
     {
-        $today = Order::whereDate('created_at', today())
-            ->where('status', 'completed')
-            ->sum('total_amount');
+        $today = Revenue::between(today(), now()->endOfDay());
 
-        $thisMonth = Order::whereMonth('created_at', now()->month)
-            ->where('status', 'completed')
-            ->sum('total_amount');
+        $thisMonth = Revenue::between(now()->startOfMonth(), now()->endOfMonth());
 
-        $lastMonth = Order::whereMonth('created_at', now()->subMonth()->month)
-            ->where('status', 'completed')
-            ->sum('total_amount');
+        $lastMonthStart = now()->subMonthNoOverflow()->startOfMonth();
+        $lastMonth = Revenue::between($lastMonthStart, $lastMonthStart->copy()->endOfMonth());
 
         $growth = $lastMonth > 0 ? (($thisMonth - $lastMonth) / $lastMonth) * 100 : 0;
+
+        $paidOrdersThisMonth = Revenue::paidCountBetween(now()->startOfMonth(), now()->endOfMonth());
 
         return [
             Stat::make('Today Revenue', 'Rp ' . number_format($today, 0, ',', '.'))
@@ -33,8 +33,8 @@ class RevenueStats extends BaseWidget
                 ->description(number_format($growth, 1) . '% vs last month')
                 ->color($growth >= 0 ? 'success' : 'danger'),
 
-            Stat::make('Avg Order Value', 'Rp ' . number_format($thisMonth / max(Order::whereMonth('created_at', now()->month)->count(), 1), 0, ',', '.'))
-                ->description('Average per order')
+            Stat::make('Avg Order Value', 'Rp ' . number_format($thisMonth / max($paidOrdersThisMonth, 1), 0, ',', '.'))
+                ->description('Average per paid order')
                 ->color('info'),
         ];
     }

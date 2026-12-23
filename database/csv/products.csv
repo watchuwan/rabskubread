@@ -1,15 +1,32 @@
 name,category,description,price,stock,low_stock_threshold,sku,ingredients,allergens,preparation_time,size,calories,is_customizable,is_active
-Roti Tawar Gandum,Roti Tawar,Roti tawar gandum utuh kaya serat,15000,50,10,SKU-RTG001,"tepung gandum,air,ragi,garam","gluten",30,Loaf,120,0,1
-Roti Tawar Susu,Roti Tawar,Roti tawar lembut dengan susu segar,16000,45,10,SKU-RTS002,"tepung terigu,susu,mentega,ragi,gula,garam","gluten,susu",30,Loaf,130,0,1
-Croissant Butter,Croissant,Croissant klasik dengan butter premium,18000,30,10,SKU-CRB003,"tepung terigu,butter,susu,ragi,gula,garam","gluten,susu",45,Medium,220,0,1
-Croissant Almond,Croissant,Croissant dengan filling almond,22000,20,10,SKU-CRA004,"tepung terigu,butter,almond,susu,ragi,gula","gluten,susu,kacang",45,Medium,280,0,1
-Donat Coklat,Donat,Donat lembut dengan topping coklat,12000,40,10,SKU-DNC005,"tepung terigu,telur,susu,coklat,gula,ragi","gluten,susu,telur",20,Regular,250,0,1
-Donat Strawberry,Donat,Donat dengan glaze strawberry,13000,38,10,SKU-DNS006,"tepung terigu,telur,susu,strawberry,gula,ragi","gluten,susu,telur",20,Regular,230,0,1
-Cookies Almond,Kue Kering,Cookies renyah dengan almond slice,25000,25,5,SKU-CKA007,"tepung terigu,almond,butter,gula,telur","gluten,kacang,telur,susu",25,100gr,180,0,1
-Cookies Chocolate Chip,Kue Kering,Cookies dengan chocolate chip premium,28000,30,5,SKU-CKC008,"tepung terigu,chocolate chip,butter,gula,telur","gluten,susu,telur",25,100gr,210,0,1
-Red Velvet Cake,Cake,Red velvet cake dengan cream cheese frosting,85000,10,3,SKU-CAK009,"tepung terigu,cream cheese,telur,susu,pewarna merah,gula","gluten,susu,telur",60,18cm,380,1,1
-Chocolate Cake,Cake,Chocolate cake berlapis dengan ganache,95000,8,3,SKU-CAK010,"tepung terigu,coklat,telur,susu,butter,gula","gluten,susu,telur",60,18cm,420,1,1
-Apple Pie,Pastry,Pie apel dengan kulit pastry renyah,45000,15,5,SKU-PST011,"tepung terigu,apel,butter,gula,kayu manis","gluten,susu",50,Slice,310,0,1
-Baguette Original,Baguette,Baguette khas Prancis dengan crust renyah,20000,15,5,SKU-BAG012,"tepung terigu,air,ragi,garam","gluten",90,40cm,180,0,1
-Cupcake Vanilla,Cupcake,Cupcake vanilla dengan buttercream,15000,35,10,SKU-CUP013,"tepung terigu,vanilla,butter,telur,susu,gula","gluten,susu,telur",30,Regular,200,0,1
-Cupcake Red Velvet,Cupcake,Cupcake red velvet dengan cream cheese,18000,30,10,SKU-CUP014,"tepung terigu,cream cheese,telur,susu,pewarna merah","gluten,susu,telur",30,Regular,220,1,1
+Roti Tawar Gandum,Roti Tawar,"Roti tawar gandum utuh tinggi serat, tanpa pengawet. Satu loaf berisi 12 lembar.",18000,40,10,RT-GDM-001,"tepung gandum utuh,air,ragi,madu,garam",gluten,30,Loaf 400 g,180,0,1
+Roti Tawar Susu,Roti Tawar,"Roti tawar lembut dengan susu segar, teksturnya halus seperti kapas.",16000,45,10,RT-SSU-002,"tepung terigu,susu segar,mentega,ragi,gula,garam","gluten,susu",30,Loaf 400 g,210,0,1
+Roti Tawar Jepang (Shokupan),Roti Tawar,"Shokupan ala Jepang dengan metode tangzhong, super lembut dan tahan lama.",28000,25,8,RT-SHK-003,"tepung terigu protein tinggi,susu,krim,mentega,gula,ragi,garam","gluten,susu",30,Loaf 500 g,230,0,1
+Roti Tawar Kismis,Roti Tawar,Roti tawar manis bertabur kismis dan sedikit kayu manis.,22000,20,8,RT-KSM-004,"tepung terigu,kismis,susu,mentega,gula,kayu manis,ragi","gluten,susu",30,Loaf 400 g,240,0,1
+Roti Sobek Cokelat,Roti Manis,"Roti sobek isi selai cokelat, enam potong yang mudah dibagi.",24000,30,8,RM-SBC-005,"tepung terigu,selai cokelat,susu,telur,mentega,gula,ragi","gluten,susu,telur",20,6 potong,260,0,1
+Roti Abon Sapi,Roti Manis,Roti lembut berlapis mayones dan abon sapi gurih.,12000,40,10,RM-ABN-006,"tepung terigu,abon sapi,mayones,telur,susu,mentega,ragi","gluten,susu,telur",20,1 pcs,290,0,1
+Roti Srikaya Pandan,Roti Manis,Roti manis isi srikaya pandan homemade yang harum.,10000,35,10,RM-SRK-007,"tepung terigu,srikaya,santan,daun pandan,telur,gula,ragi","gluten,telur",20,1 pcs,250,0,1
+Roti Keju Meses,Roti Manis,Roti manis dengan taburan keju cheddar dan meses cokelat.,11000,0,10,RM-KJM-008,"tepung terigu,keju cheddar,meses cokelat,susu,mentega,ragi","gluten,susu",20,1 pcs,270,0,1
+Bolu Pisang Panggang,Roti Manis,"Bolu pisang ambon panggang, lembap dan wangi.",35000,15,5,RM-BPS-009,"pisang ambon,tepung terigu,telur,gula palem,minyak,kayu manis","gluten,telur",20,Loyang 20 cm,320,0,1
+Croissant Butter,Croissant,Croissant klasik 27 lapisan dengan butter Prancis.,22000,30,10,CR-BTR-010,"tepung terigu,butter,susu,ragi,gula,garam","gluten,susu",30,1 pcs,280,0,1
+Croissant Almond,Croissant,Croissant panggang ulang dengan krim frangipane dan almond slice.,28000,20,8,CR-ALM-011,"tepung terigu,butter,almond,telur,gula,susu,ragi","gluten,susu,telur,kacang",30,1 pcs,410,0,1
+Pain au Chocolat,Croissant,Pastry croissant dengan dua batang dark chocolate di dalamnya.,25000,25,8,CR-PAC-012,"tepung terigu,butter,dark chocolate,susu,ragi,gula","gluten,susu",30,1 pcs,350,0,1
+Croissant Keju Smoked Beef,Croissant,Croissant gurih isi smoked beef dan keju mozzarella.,30000,18,6,CR-SMB-013,"tepung terigu,butter,smoked beef,keju mozzarella,susu,ragi","gluten,susu",30,1 pcs,430,0,1
+Donat Cokelat,Donat,Donat empuk dengan glaze cokelat Belgia.,9000,50,15,DN-CKL-014,"tepung terigu,telur,susu,cokelat,gula,ragi","gluten,susu,telur",20,1 pcs,240,0,1
+Donat Gula Halus,Donat,"Donat klasik bertabur gula halus, favorit anak-anak.",7000,60,15,DN-GLH-015,"tepung terigu,telur,susu,gula halus,ragi,mentega","gluten,susu,telur",20,1 pcs,210,0,1
+Donat Matcha,Donat,Donat dengan glaze matcha Jepang dan taburan almond.,11000,30,10,DN-MTC-016,"tepung terigu,matcha,telur,susu,almond,gula,ragi","gluten,susu,telur,kacang",20,1 pcs,250,0,1
+Donat Isi Bavarian Cream,Donat,Donat bomboloni isi vla vanilla Bavarian yang melimpah.,12000,30,10,DN-BVR-017,"tepung terigu,susu,telur,vanili,gula,mentega,ragi","gluten,susu,telur",20,1 pcs,290,0,1
+Nastar Premium,Kue Kering,"Nastar lumer isi selai nanas homemade, toples 500 gram.",125000,20,5,KK-NST-018,"tepung terigu,butter wijsman,selai nanas,kuning telur,keju","gluten,susu,telur",15,Toples 500 g,520,0,1
+Kastengel Keju,Kue Kering,"Kastengel renyah dengan keju edam dan parmesan, toples 500 gram.",135000,15,5,KK-KST-019,"tepung terigu,keju edam,keju parmesan,butter,kuning telur","gluten,susu,telur",15,Toples 500 g,560,0,1
+Putri Salju,Kue Kering,"Kue putri salju lembut dengan kacang mete, toples 400 gram.",95000,18,5,KK-PSJ-020,"tepung terigu,kacang mete,butter,gula halus,maizena","gluten,susu,kacang",15,Toples 400 g,480,0,1
+Cookies Chocolate Chip,Kue Kering,Chewy cookies dengan chocolate chip premium. Tersedia kemasan isi 6 dan isi 12 pcs.,45000,30,8,KK-CCC-021,"tepung terigu,chocolate chip,butter,gula palem,telur","gluten,susu,telur",15,Isi 6 / 12 pcs,380,0,1
+Black Forest,Cake,"Black forest klasik dengan ceri dan serutan cokelat. Tersedia diameter 16, 20, dan 24 cm.",185000,8,3,CK-BLF-022,"tepung terigu,cokelat,ceri,krim kocok,telur,gula","gluten,susu,telur",180,Diameter 16 / 20 / 24 cm,3200,1,1
+Red Velvet Cream Cheese,Cake,"Red velvet lembap dengan frosting cream cheese. Tersedia diameter 16, 20, dan 24 cm.",210000,6,3,CK-RVC-023,"tepung terigu,cream cheese,buttermilk,kakao,telur,gula","gluten,susu,telur",180,Diameter 16 / 20 / 24 cm,3400,1,1
+Lapis Legit Original,Cake,"Lapis legit 18 lapis dengan rempah pilihan. Tersedia ukuran 10x10, 20x10, dan 20x20 cm.",275000,5,2,CK-LPL-024,"kuning telur,butter,gula,tepung terigu,bubuk lapis legit","gluten,susu,telur",180,10x10 / 20x10 / 20x20 cm,3800,0,1
+Cheesecake Bakar,Cake,Basque burnt cheesecake creamy dengan permukaan karamel. Tersedia diameter 15 dan 20 cm.,165000,7,3,CK-BCC-025,"cream cheese,krim,telur,gula,tepung terigu","gluten,susu,telur",180,Diameter 15 / 20 cm,2600,0,1
+Apple Pie,Pastry,Pie apel fuji dengan kayu manis dan kulit pastry renyah.,48000,12,5,PS-APP-026,"tepung terigu,apel fuji,butter,gula,kayu manis","gluten,susu",30,Diameter 12 cm,620,0,1
+Danish Blueberry,Pastry,Danish berlapis dengan custard dan selai blueberry.,26000,20,8,PS-DBL-027,"tepung terigu,butter,blueberry,custard,telur,gula","gluten,susu,telur",30,1 pcs,340,0,1
+Bolen Pisang Keju,Pastry,"Bolen kulit pastry isi pisang dan keju, isi 10 pcs.",55000,15,5,PS-BLN-028,"tepung terigu,margarin,pisang,keju cheddar,telur","gluten,susu,telur",30,Kotak 10 pcs,950,0,1
+Baguette Original,Baguette,"Baguette tradisional Prancis dengan crust renyah, panjang 60 cm.",25000,15,5,BG-ORI-029,"tepung terigu,air,ragi,garam",gluten,30,60 cm,750,0,1
+Sourdough Country Loaf,Baguette,Roti sourdough fermentasi alami 24 jam dengan rasa asam yang khas.,65000,10,4,BG-SRD-030,"tepung terigu,tepung gandum,starter sourdough,air,garam",gluten,30,Loaf 800 g,1600,0,1
+Garlic Baguette,Baguette,Baguette olesan butter bawang putih dan peterseli (sedang tidak dijual).,28000,10,4,BG-GRL-031,"tepung terigu,butter,bawang putih,peterseli,garam","gluten,susu",30,30 cm,690,0,0

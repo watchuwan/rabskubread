@@ -26,11 +26,15 @@ class PromotionService
             return $item;
         });
 
+        // Promo bundle/paket hanya berlaku untuk produk tanpa varian
+        // (harga promo ditetapkan per produk, bukan per ukuran/varian).
+        $eligible = $cartItems->filter(fn ($item) => empty($item->product_variant_id));
+
         foreach ($promotions as $promo) {
             if ($promo->type === 'bundle') {
-                $cartItems = $this->applyBundle($cartItems, $promo);
+                $eligible = $this->applyBundle($eligible, $promo);
             } elseif ($promo->type === 'package') {
-                $cartItems = $this->applyPackage($cartItems, $promo);
+                $eligible = $this->applyPackage($eligible, $promo);
             }
         }
 

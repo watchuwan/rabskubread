@@ -75,15 +75,16 @@ class OrderFlowTest extends TestCase
         $this->assertEquals(12, $product->fresh()->stock); // stock restored
     }
 
-    public function test_cancel_processing_order(): void
+    public function test_customer_cannot_cancel_paid_processing_order(): void
     {
+        // Keputusan: hanya pesanan pending (belum dibayar) yang dapat dibatalkan pelanggan.
         $order = Order::factory()->create(['customer_id' => $this->customer->id, 'status' => 'processing']);
 
         Livewire::actingAs($this->customer, 'customer')
             ->test(\App\Livewire\Customer\Order\OrderDetail::class, ['order' => $order])
             ->call('cancelOrder');
 
-        $this->assertEquals('cancelled', $order->fresh()->status);
+        $this->assertEquals('processing', $order->fresh()->status);
     }
 
     public function test_cannot_cancel_completed_order(): void

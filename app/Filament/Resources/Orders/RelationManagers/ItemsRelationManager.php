@@ -2,11 +2,6 @@
 
 namespace App\Filament\Resources\Orders\RelationManagers;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -78,6 +73,9 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('product.name')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('variant_name')
+                    ->label('Varian')
+                    ->placeholder('—'),
                 TextColumn::make('quantity')
                     ->numeric()
                     ->sortable(),
@@ -91,18 +89,15 @@ class ItemsRelationManager extends RelationManager
             ])
             ->filters([
                 //
-            ])
-            ->headerActions([
-                CreateAction::make(),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
+    }
+
+    /**
+     * Items are a snapshot of the checkout. Editing them here would desync
+     * subtotal/total, stock and payment, so the list is read-only.
+     */
+    public function isReadOnly(): bool
+    {
+        return true;
     }
 }

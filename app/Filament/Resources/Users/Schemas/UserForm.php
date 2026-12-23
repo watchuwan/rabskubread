@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,7 +40,10 @@ class UserForm
                         Toggle::make('is_active')
                             ->label(__('filament.user.is_active'))
                             ->default(true)
-                            ->helperText(__('filament.user.active_helper')),
+                            ->disabled(fn (?User $record): bool => static::isSelf($record))
+                            ->helperText(fn (?User $record): string => static::isSelf($record)
+                                ? __('filament.user.self_protected_helper')
+                                : __('filament.user.active_helper')),
                     ])
                     ->columns(2),
 
@@ -52,7 +56,10 @@ class UserForm
                             ->preload()
                             ->searchable()
                             ->columnSpanFull()
-                            ->helperText(__('filament.user.role_helper')),
+                            ->disabled(fn (?User $record): bool => static::isSelf($record))
+                            ->helperText(fn (?User $record): string => static::isSelf($record)
+                                ? __('filament.user.self_protected_helper')
+                                : __('filament.user.role_helper')),
                     ]),
 
                 Section::make(__('filament.user.system_information'))
@@ -61,12 +68,19 @@ class UserForm
                         ->default(now())
                             ->label(__('filament.user.email_verified_at')),
                         DateTimePicker::make('last_login_at')
-                        ->default(now())
-                            ->label(__('filament.user.last_login_at')),
+                            ->label(__('filament.user.last_login_at'))
+                            ->disabled()
+                            ->dehydrated(false),
                     ])
 ->columnSpanFull()
                     ->columns(2)
                     ->collapsed(),
             ]);
+    }
+
+    /** The logged-in admin may not deactivate themselves or change their own roles. */
+    public static function isSelf(?User $record): bool
+    {
+        return $record !== null && $record->is(auth()->user());
     }
 }

@@ -1,0 +1,69 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Produk
+|Admin|
+start
+:Membuka menu "Produk";
+|Sistem|
+:Tampilkan tabel produk;
+|Admin|
+:Mencari (nama / SKU) atau memfilter kategori,
+status stok, aktif & data terhapus;
+|Sistem|
+:Tampilkan hasil sesuai filter;
+|Admin|
+if (Aksi?) then (Tambah / Ubah)
+  :Mengisi kategori, nama, deskripsi, harga, stok,
+  SKU, bahan, alergen, ukuran, kalori;
+  :Mengunggah foto & memilih metode pengiriman;
+  |Sistem|
+  if (Harga & stok >= 0, SKU & slug unik?) then (ya)
+    :Simpan produk & foto (Media Library);
+    if (Stok diubah?) then (ya)
+      :Catat penyesuaian di riwayat stok;
+    else (tidak)
+    endif
+  else (tidak)
+    :Tampilkan pesan error pada field;
+  endif
+elseif () then (Kelola varian)
+  |Admin|
+  :Buka tab "Varian" pada produk;
+  :Tambah / ubah / hapus varian
+  (nama, SKU, selisih harga, stok, aktif);
+  |Sistem|
+  if (SKU unik & harga varian > 0?) then (ya)
+    if (Varian pertama?) then (ya)
+      :Pindahkan stok produk ke varian
+      (dicatat keluar lalu masuk);
+    else (tidak)
+    endif
+    :Simpan varian & catat perubahan stok;
+    :Stok produk = total stok semua varian
+    (field stok produk dikunci);
+  else (tidak)
+    :Tampilkan pesan error pada field;
+  endif
+elseif () then (Hapus)
+  |Admin|
+  :Klik "Hapus" & konfirmasi;
+  |Sistem|
+  :Soft delete produk
+  (riwayat pesanan tetap utuh);
+else (Pulihkan)
+  |Admin|
+  :Filter "Data terhapus" & klik "Pulihkan";
+  |Sistem|
+  :Kembalikan produk;
+endif
+|Admin|
+:Melihat tabel yang sudah diperbarui;
+stop
+@enduml

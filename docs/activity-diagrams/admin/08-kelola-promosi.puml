@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Promosi (Bundle & Paket)
+|Admin|
+start
+:Membuka menu "Promosi";
+|Sistem|
+:Tampilkan tabel promosi
+(filter tipe & status aktif);
+|Admin|
+if (Aksi?) then (Tambah / Ubah)
+  :Mengisi nama, tipe (bundle / paket),
+  harga, min. jumlah, periode & produk;
+  |Sistem|
+  if (Harga >= 0, akhir >= mulai,
+  produk tidak dobel?) then (tidak)
+    :Tampilkan pesan error;
+  elseif (Bundle berisi tepat 1 produk?) then (tidak)
+    :Tampilkan "Bundle hanya untuk 1 produk";
+  else (ya)
+    :Simpan promosi & item;
+    :Harga promo otomatis dipakai
+    di keranjang & checkout;
+  endif
+else (Hapus)
+  |Admin|
+  :Klik "Hapus" & konfirmasi;
+  |Sistem|
+  :Hapus promosi;
+endif
+|Admin|
+stop
+@enduml

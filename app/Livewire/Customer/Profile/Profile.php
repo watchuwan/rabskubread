@@ -2,13 +2,9 @@
 
 namespace App\Livewire\Customer\Profile;
 
-use App\Models\Customer;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -17,27 +13,48 @@ class Profile extends Component
 {
     use WithFileUploads;
 
-    #[Rule('nullable|image|max:2048')] // Max 2MB
-    public $avatar;
+    /** Newly uploaded avatar (temporary file). */
+    public $photo;
 
-    #[Rule('required|string|max:255')]
+    /** Stored avatar path or external URL (read-only display value). */
+    public ?string $avatar = null;
+
     public string $name = '';
 
-    #[Rule('required|email')]
     public string $email = '';
 
-    #[Rule('nullable|string|max:20')]
     public ?string $phone = null;
 
-    #[Rule('nullable|date')]
     public ?string $birth_date = null;
 
-    #[Rule('nullable|in:male,female,other')]
     public ?string $gender = null;
 
     public int $totalOrders = 0;
     public int $totalWishlist = 0;
     public int $totalReviews = 0;
+
+    protected function rules(): array
+    {
+        $id = auth()->guard('customer')->id();
+
+        return [
+            'name' => 'required|string|max:255',
+            'email' => "required|email|max:255|unique:customers,email,{$id}",
+            'phone' => 'nullable|string|max:20',
+            'birth_date' => 'nullable|date|before:today',
+            'gender' => 'nullable|in:male,female,other',
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'email.unique' => 'Email ini sudah digunakan akun lain.',
+            'birth_date.before' => 'Tanggal lahir harus sebelum hari ini.',
+            'photo.image' => 'File harus berupa gambar.',
+            'photo.max' => 'Ukuran gambar maksimal 2MB.',
+        ];
+    }
 
     public function mount(): void
     {
@@ -49,8 +66,7 @@ class Profile extends Component
         $this->birth_date = $customer->birth_date?->format('Y-m-d');
         $this->gender = $customer->gender;
         $this->avatar = $customer->avatar;
-        
-        // Load stats
+
         $this->totalOrders = $customer->total_orders;
         $this->totalWishlist = $customer->wishlists()->count();
         $this->totalReviews = $customer->reviews()->count();
@@ -58,24 +74,17 @@ class Profile extends Component
 
     public function updateAvatar(): void
     {
-        $this->validate([
-            'avatar' => 'image|max:2048', // 2MB max
-        ]);
+        $this->validate(['photo' => 'required|image|max:2048']);
 
         $customer = auth()->guard('customer')->user();
 
-        if ($this->avatar) {
-            // Delete old avatar
-            if ($customer->avatar && Storage::disk('public')->exists($customer->avatar)) {
-                Storage::disk('public')->delete($customer->avatar);
-            }
+        $this->deleteStoredAvatar($customer->avatar);
 
-            // Store new avatar
-            $path = $this->avatar->store('avatars', 'public');
-            $customer->update(['avatar' => $path]);
-            
-            $this->avatar = $path;
-        }
+        $path = $this->photo->store('avatars', 'public');
+        $customer->update(['avatar' => $path]);
+
+        $this->avatar = $path;
+        $this->photo = null;
 
         $this->dispatch('toast', message: 'Avatar berhasil diupdate', type: 'success');
     }
@@ -84,9 +93,7 @@ class Profile extends Component
     {
         $customer = auth()->guard('customer')->user();
 
-        if ($customer->avatar && Storage::disk('public')->exists($customer->avatar)) {
-            Storage::disk('public')->delete($customer->avatar);
-        }
+        $this->deleteStoredAvatar($customer->avatar);
 
         $customer->update(['avatar' => null]);
         $this->avatar = null;
@@ -99,24 +106,44 @@ class Profile extends Component
         $validated = $this->validate();
 
         $customer = auth()->guard('customer')->user();
+        $emailChanged = strcasecmp($customer->email, $validated['email']) !== 0;
 
-        $customer->update([
-            'name' => $this->name,
-            'email' => $this->email,
-            'phone' => $this->phone,
-            'birth_date' => $this->birth_date,
-            'gender' => $this->gender,
+        $customer->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'birth_date' => $validated['birth_date'] ?: null,
+            'gender' => $validated['gender'] ?: null,
         ]);
+
+        if ($emailChanged) {
+            $customer->forceFill(['email_verified_at' => null]);
+        }
+
+        $customer->save();
+
+        if ($emailChanged) {
+            $customer->sendEmailVerificationNotification();
+            session()->flash('status', 'Email berhasil diubah. Silakan verifikasi email baru Anda.');
+            $this->redirect(route('verification.notice'), navigate: true);
+
+            return;
+        }
 
         $this->dispatch('toast', message: 'Profil berhasil diupdate', type: 'success');
     }
 
+    private function deleteStoredAvatar(?string $path): void
+    {
+        if ($path && ! Str::startsWith($path, 'http') && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
     public function render()
     {
-        $customer = auth()->guard('customer')->user();
-        
         return view('livewire.customer.profile.profile', [
-            'customer' => $customer,
+            'customer' => auth()->guard('customer')->user(),
         ]);
     }
 }

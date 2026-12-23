@@ -41,6 +41,12 @@
                 >
                     Dibatalkan
                 </button>
+                <button 
+                    wire:click="$set('statusFilter', 'refunded')"
+                    class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ $statusFilter === 'refunded' ? 'bg-cream-500 text-neutral-900' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200' }}"
+                >
+                    Dikembalikan
+                </button>
             </div>
         </div>
 
@@ -69,10 +75,11 @@
                                 @foreach($order->items as $item)
                                     <div class="flex gap-4">
                                         <div class="w-20 h-20 bg-neutral-100 rounded-lg overflow-hidden flex-shrink-0">
-                                            <x-ui.product-image :src="$item->product->main_image" :alt="$item->product->name" fallback-size="text-2xl" />
+                                            <x-ui.product-image :src="$item->product?->main_image" :alt="$item->product?->name ?? 'Produk'" fallback-size="text-2xl" />
                                         </div>
                                         <div class="flex-1">
-                                            <h3 class="font-semibold text-neutral-900">{{ $item->product->name }}</h3>
+                                            <h3 class="font-semibold text-neutral-900">{{ $item->product?->name ?? 'Produk tidak tersedia' }}</h3>
+                                            @if($item->variant_name)<span class="block text-xs font-normal text-neutral-500" data-testid="item-variant">Varian: {{ $item->variant_name }}</span>@endif
                                             <p class="text-sm text-neutral-500">
                                                 {{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}
                                             </p>
@@ -114,7 +121,8 @@
 
                                 @if($order->status === 'pending')
                                     <a
-                                        href="#"
+                                        href="{{ route('orders.payment', $order->id) }}"
+                                        wire:navigate
                                         class="btn-primary"
                                     >
                                         Bayar Sekarang
@@ -122,9 +130,12 @@
                                 @endif
 
                                 @if($order->status === 'completed')
-                                    <button class="btn-secondary px-4 py-2">
+                                    <a href="{{ route('orders.show', $order->id) }}" wire:navigate
+                                        class="btn-secondary px-4 py-2 inline-flex items-center gap-2"
+                                        title="Beri ulasan untuk produk di pesanan ini">
                                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                                    </button>
+                                        <span>Beri Ulasan</span>
+                                    </a>
                                 @endif
                             </div>
                         </div>

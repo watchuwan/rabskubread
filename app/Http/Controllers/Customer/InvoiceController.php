@@ -16,7 +16,7 @@ class InvoiceController extends Controller
             abort(403);
         }
 
-        $order->load(['items.product', 'address', 'shippingMethod', 'payment', 'customer']);
+        $order->load(['items.product' => fn ($q) => $q->withTrashed(), 'address', 'shippingMethod', 'payment', 'customer']);
 
         $appName = \App\Models\Setting::get('app_name', config('app.name'));
 

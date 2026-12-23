@@ -113,6 +113,6 @@ class CustomerAuthTest extends TestCase
 
         $this->actingAs($customer, 'customer')
             ->get('/login')
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('home'));
     }
 }

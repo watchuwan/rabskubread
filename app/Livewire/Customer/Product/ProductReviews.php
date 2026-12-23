@@ -5,7 +5,6 @@ namespace App\Livewire\Customer\Product;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
-use Livewire\Attributes\Rule;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -13,8 +12,9 @@ class ProductReviews extends Component
 {
     public Product $product;
     
-    public int $rating = 5;
-    
+    #[Validate('required|integer|between:1,5')]
+    public $rating = 5;
+
     #[Validate('required|string|min:10|max:1000')]
     public string $review = '';
     
@@ -97,6 +97,11 @@ class ProductReviews extends Component
             return;
         }
 
+        if (! auth()->guard('customer')->user()->hasVerifiedEmail()) {
+            $this->redirect(route('verification.notice'), navigate: true);
+            return;
+        }
+
         if (!$this->canReview()) {
             $this->dispatch('toast', message: 'Anda belum memenuhi syarat untuk memberikan ulasan', type: 'error');
             return;
@@ -116,7 +121,7 @@ class ProductReviews extends Component
                     $query->where('product_id', $this->product->id);
                 })
                 ->latest()->first()->id ?? null,
-            'rating' => $this->rating,
+            'rating' => (int) $this->rating,
             'review' => $this->review,
             'is_approved' => false,
         ]);

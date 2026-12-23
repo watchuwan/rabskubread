@@ -49,8 +49,11 @@ class ResetPasswordForm extends Component
             ],
             function ($customer, $password) {
                 $customer->forceFill([
-                    'password' => Hash::make($password)
-                ])->save();
+                    'password' => Hash::make($password),
+                ]);
+                // Invalidate "remember me" cookies on other devices.
+                $customer->setRememberToken(Str::random(60));
+                $customer->save();
 
                 event(new PasswordReset($customer));
             }

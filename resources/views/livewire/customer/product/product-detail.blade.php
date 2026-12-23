@@ -12,25 +12,28 @@
             <div>
                 <div class="card overflow-hidden mb-4">
                     <div class="aspect-square bg-neutral-100">
-                        <x-ui.product-image :src="$product->main_image" :alt="$product->name" fallback-size="text-9xl" />
+                        <x-ui.product-image :src="$mainImage" :alt="$product->name" fallback-size="text-9xl" />
                     </div>
                 </div>
 
                 <!-- Thumbnail Images (if multiple) -->
-                @if($product->image_count > 1)
+                @if(count($images) > 1)
                     <div class="grid grid-cols-4 gap-4">
-                        @for($i = 0; $i < min($product->image_count, 4); $i++)
+                        @foreach($images as $i => $image)
                             <button
-                                wire:click="$set('selectedImage', {{ $i }})"
+                                type="button"
+                                wire:key="thumb-{{ $i }}"
+                                wire:click="selectImage({{ $i }})"
                                 class="aspect-square rounded-lg overflow-hidden border-2 {{ $selectedImage === $i ? 'border-cream-500' : 'border-neutral-200' }} hover:border-cream-400 transition-colors"
+                                title="Foto {{ $i + 1 }}"
                             >
                                 <img
-                                    src="{{ $product->main_image }}"
-                                    alt="{{ $product->name }}"
+                                    src="{{ $image['thumb'] }}"
+                                    alt="{{ $product->name }} - foto {{ $i + 1 }}"
                                     class="w-full h-full object-cover"
                                 />
                             </button>
-                        @endfor
+                        @endforeach
                     </div>
                 @endif
             </div>
@@ -57,11 +60,37 @@
                     <!-- Price -->
                     <div class="mb-6">
                         <div class="flex items-baseline gap-3">
-                            <span class="text-3xl font-bold text-neutral-900">
-                                Rp {{ number_format($product->price, 0, ',', '.') }}
+                            <span class="text-3xl font-bold text-neutral-900" data-testid="product-price">
+                                Rp {{ number_format($displayPrice, 0, ',', '.') }}
                             </span>
                         </div>
                     </div>
+
+                    <!-- Variants -->
+                    @if($variants->isNotEmpty())
+                        <div class="mb-6">
+                            <h3 class="font-semibold text-neutral-900 mb-2">Pilih Varian</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Varian">
+                                @foreach($variants as $variant)
+                                    <button
+                                        type="button"
+                                        wire:click="selectVariant({{ $variant->id }})"
+                                        role="radio"
+                                        aria-checked="{{ $selectedVariant?->id === $variant->id ? 'true' : 'false' }}"
+                                        @disabled($variant->stock < 1)
+                                        class="px-3 py-2 border rounded-lg text-sm text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed
+                                            {{ $selectedVariant?->id === $variant->id ? 'border-cream-500 bg-cream-50 ring-1 ring-cream-500' : 'border-neutral-300 hover:border-cream-400' }}"
+                                    >
+                                        <span class="block font-medium text-neutral-900">{{ $variant->name }}</span>
+                                        <span class="block text-xs text-neutral-500">
+                                            Rp {{ number_format((float) $product->price + (float) $variant->price_adjustment, 0, ',', '.') }}
+                                            · {{ $variant->stock > 0 ? 'Stok ' . $variant->stock : 'Habis' }}
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     <!-- Stock Status -->
                     <div class="mb-6">
@@ -146,45 +175,55 @@
                     <!-- Quantity & Add to Cart -->
                     <div class="mb-4">
                         @auth('customer')
-                            <div class="flex gap-4">
-                                <!-- Quantity Selector -->
-                                <div class="flex items-center border border-neutral-300 rounded-lg">
-                                    <button
-                                        wire:click="if($quantity > 1) $quantity--"
-                                        class="px-4 py-3 hover:bg-neutral-100 transition-colors"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
-                                        </svg>
-                                    </button>
-                                    <input
-                                        type="number"
-                                        wire:model.live="quantity"
-                                        min="1"
-                                        max="{{ $product->stock }}"
-                                        class="w-16 text-center border-x border-neutral-300 py-3 focus:outline-none"
-                                    />
-                                    <button
-                                        wire:click="if($quantity < $product->stock) $quantity++"
-                                        class="px-4 py-3 hover:bg-neutral-100 transition-colors"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                        </svg>
-                                    </button>
-                                </div>
+                            <div class="flex flex-wrap items-center gap-4">
+                                @if($availableStock > 0)
+                                    <!-- Quantity Selector -->
+                                    <div class="flex items-center border border-neutral-300 rounded-lg">
+                                        <button
+                                            type="button"
+                                            wire:click="decrement"
+                                            @disabled($quantity <= 1)
+                                            class="px-4 py-3 hover:bg-neutral-100 transition-colors disabled:opacity-40"
+                                            title="Kurangi"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                                            </svg>
+                                        </button>
+                                        <input
+                                            type="number"
+                                            wire:model.blur="quantity"
+                                            min="1"
+                                            max="{{ $availableStock }}"
+                                            class="w-16 text-center border-x border-neutral-300 py-3 focus:outline-none"
+                                            aria-label="Jumlah"
+                                        />
+                                        <button
+                                            type="button"
+                                            wire:click="increment"
+                                            @disabled($quantity >= $availableStock)
+                                            class="px-4 py-3 hover:bg-neutral-100 transition-colors disabled:opacity-40"
+                                            title="Tambah"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                            </svg>
+                                        </button>
+                                    </div>
 
-                                <!-- Add to Cart Button -->
-                                <button
-                                    wire:click="addToCart"
-                                    class="btn-primary flex-1 py-3 flex items-center justify-center gap-2 {{ !$product->in_stock ? 'opacity-50 cursor-not-allowed' : '' }}"
-                                    @if(!$product->in_stock) disabled @endif
-                                >
-                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                                    </svg>
-                                    <span>{{ $product->in_stock ? 'Tambah ke Keranjang' : 'Stok Habis' }}</span>
-                                </button>
+                                    <!-- Add to Cart (real cart component; re-keyed so it remounts with the new quantity) -->
+                                    <div class="flex items-center gap-2">
+                                        <livewire:customer.cart.add-to-cart
+                                            :product-id="$product->id"
+                                            :quantity="$quantity"
+                                            :variant-id="$selectedVariant?->id"
+                                            :key="'add-'.$product->id.'-'.($selectedVariant?->id ?? 0).'-'.$quantity"
+                                        />
+                                        <span class="text-sm font-medium text-neutral-700">Tambah ke Keranjang</span>
+                                    </div>
+                                @else
+                                    <span class="btn-primary py-3 px-6 opacity-50 cursor-not-allowed">Stok Habis</span>
+                                @endif
 
                                 <!-- Wishlist Button -->
                                 <livewire:customer.wishlist.wishlist-button :product-id="$product->id" :key="'wish-detail-'.$product->id" />
@@ -201,6 +240,11 @@
                                 Login untuk Membeli
                             </a>
                         @endauth
+
+                        <!-- Compare -->
+                        <div class="mt-3">
+                            <livewire:customer.comparison.comparison-button :product-id="$product->id" variant="button" :key="'cmp-detail-'.$product->id" />
+                        </div>
                     </div>
 
                     <!-- Additional Info -->

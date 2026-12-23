@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class TrackVisitor
@@ -23,9 +24,19 @@ class TrackVisitor
 
     private function incrementVisitorStats(): void
     {
-        cache()->put('visitors_today', cache()->get('visitors_today', 0) + 1, now()->endOfDay());
-        cache()->put('visitors_week',  cache()->get('visitors_week',  0) + 1, now()->next('Monday')->startOfDay());
-        cache()->put('visitors_month', cache()->get('visitors_month', 0) + 1, now()->addMonth()->startOfMonth());
-        cache()->put('visitors_total', cache()->get('visitors_total', 0) + 1);
+        $this->bump('visitors_today', now()->endOfDay());
+        $this->bump('visitors_week', now()->next('Monday')->startOfDay());
+        $this->bump('visitors_month', now()->addMonth()->startOfMonth());
+        $this->bump('visitors_total', null);
+    }
+
+    /**
+     * Atomic counter: add() creates the key with its expiry only if missing,
+     * increment() is atomic in the cache store (no lost updates under load).
+     */
+    private function bump(string $key, ?\DateTimeInterface $expiresAt): void
+    {
+        $expiresAt ? Cache::add($key, 0, $expiresAt) : Cache::add($key, 0);
+        Cache::increment($key);
     }
 }

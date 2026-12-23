@@ -15,26 +15,28 @@ class ProductList extends Component
 {
     use WithPagination;
 
-    #[Url]
-    public ?string $category = null;
+    // '' (not null) so the "Semua" radio (value="") is checked; except: '' keeps the URL clean.
+    #[Url(except: '')]
+    public ?string $category = '';
 
-    #[Url]
+    #[Url(except: '')]
     public string $search = '';
 
-    #[Url]
-    public ?int $minPrice = null;
+    /** Raw input; may contain thousand separators ("20.000"). Normalised in priceBounds(). */
+    #[Url(except: '')]
+    public ?string $minPrice = '';
 
-    #[Url]
-    public ?int $maxPrice = null;
+    #[Url(except: '')]
+    public ?string $maxPrice = '';
 
-    #[Url]
+    #[Url(except: 'latest')]
     public string $sortBy = 'latest';
 
     #[Url]
     public array $inStock = [];
 
-    #[Url]
-    public ?string $promotion = null; // 'bundle' | 'package' | null
+    #[Url(except: '')]
+    public ?string $promotion = ''; // 'bundle' | 'package' | '' (semua)
 
     public function updatingSearch(): void
     {
@@ -51,6 +53,85 @@ class ProductList extends Component
         $this->resetPage();
     }
 
+    public function updatingMinPrice(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingMaxPrice(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPromotion(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingInStock(): void
+    {
+        $this->resetPage();
+    }
+
+    public function mount(): void
+    {
+        // #[Url] casts numeric-looking values ("20.000" -> 20.0), so re-read the raw query string.
+        foreach (['minPrice', 'maxPrice'] as $key) {
+            $raw = request()->query($key);
+            if (is_string($raw)) {
+                $this->{$key} = self::normalisePrice($raw);
+            }
+        }
+    }
+
+    public function updatedMinPrice(): void
+    {
+        $this->minPrice = self::normalisePrice($this->minPrice);
+    }
+
+    public function updatedMaxPrice(): void
+    {
+        $this->maxPrice = self::normalisePrice($this->maxPrice);
+    }
+
+    /** Keep only digits so the URL holds "20000", never an ambiguous "20.000". */
+    private static function normalisePrice(?string $value): string
+    {
+        return preg_replace('/\D/', '', (string) $value);
+    }
+
+    public function setPriceRange(?int $min, ?int $max): void
+    {
+        $this->minPrice = $min !== null ? (string) $min : '';
+        $this->maxPrice = $max !== null ? (string) $max : '';
+        $this->resetPage();
+    }
+
+    /**
+     * Parse a price input such as "20000", "20.000" or "Rp 20.000" into an integer.
+     */
+    private static function parsePrice(?string $value): ?int
+    {
+        $digits = preg_replace('/\D/', '', (string) $value);
+
+        return $digits === '' ? null : (int) $digits;
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?int} [min, max], swapped when min > max
+     */
+    public function priceBounds(): array
+    {
+        $min = self::parsePrice($this->minPrice);
+        $max = self::parsePrice($this->maxPrice);
+
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
+        }
+
+        return [$min, $max];
+    }
+
     public function toggleStock(): void
     {
         $this->inStock = $this->inStock ? [] : ['1'];
@@ -60,22 +141,27 @@ class ProductList extends Component
     public function getProductsProperty()
     {
         $query = Product::query()
-            ->active()
-            ->with(['category', 'promotionItems.promotion' => fn ($q) => $q->valid()]);
+            ->visible()
+            ->with(['category', 'media', 'promotionItems.promotion' => fn ($q) => $q->valid()]);
 
-        if ($this->search) {
-            $query->search($this->search);
+        // Trim here (not in the property) so typing "roti " doesn't eat the user's space.
+        $search = trim($this->search);
+        if ($search !== '') {
+            $query->search($search);
         }
 
         if ($this->category) {
             $query->byCategory((int) $this->category);
         }
 
-        if ($this->minPrice) {
-            $query->where('price', '>=', $this->minPrice);
-        }
-        if ($this->maxPrice) {
-            $query->where('price', '<=', $this->maxPrice);
+        [$min, $max] = $this->priceBounds();
+
+        if ($min !== null && $max !== null) {
+            $query->priceRange($min, $max);
+        } elseif ($min !== null) {
+            $query->where('price', '>=', $min);
+        } elseif ($max !== null) {
+            $query->where('price', '<=', $max);
         }
 
         if ($this->inStock) {
@@ -102,20 +188,20 @@ class ProductList extends Component
     public function getCategoriesProperty()
     {
         return Category::active()
-            ->withCount('products')
+            ->withProductCount()
             ->orderBy('sort_order')
             ->get();
     }
 
     public function clearFilters(): void
     {
-        $this->category = null;
+        $this->category = '';
         $this->search = '';
-        $this->minPrice = null;
-        $this->maxPrice = null;
+        $this->minPrice = '';
+        $this->maxPrice = '';
         $this->sortBy = 'latest';
         $this->inStock = [];
-        $this->promotion = null;
+        $this->promotion = '';
         $this->resetPage();
     }
 

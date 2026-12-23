@@ -9,6 +9,7 @@ class StockMovement extends Model
 {
     protected $fillable = [
         'product_id',
+        'product_variant_id',
         'type',
         'quantity',
         'stock_before',
@@ -41,13 +42,15 @@ class StockMovement extends Model
         int $quantity,
         ?string $referenceType = null,
         ?int $referenceId = null,
-        ?string $notes = null
+        ?string $notes = null,
+        ?int $variantId = null
     ): self {
         // Get user_id only from admin guard, null if customer
         $userId = auth()->guard('web')->check() ? auth()->guard('web')->id() : null;
         
         return self::create([
             'product_id' => $product->id,
+            'product_variant_id' => $variantId,
             'type' => $type,
             'quantity' => abs($quantity),
             'stock_before' => $product->stock,
@@ -57,5 +60,10 @@ class StockMovement extends Model
             'user_id' => $userId,
             'notes' => $notes,
         ]);
+    }
+
+    public function variant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 }

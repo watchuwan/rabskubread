@@ -51,19 +51,53 @@
                             Rentang Harga
                         </label>
                         <div class="grid grid-cols-2 gap-2">
-                            <input 
-                                wire:model.live.debounce.300ms="minPrice"
-                                type="number"
-                                placeholder="Min"
-                                class="text-sm px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                            />
-                            <input 
-                                wire:model.live.debounce.300ms="maxPrice"
-                                type="number"
-                                placeholder="Max"
-                                class="text-sm px-3 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                            />
+                            <div class="relative">
+                                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">Rp</span>
+                                <input
+                                    wire:model.live.debounce.500ms="minPrice"
+                                    type="text"
+                                    inputmode="numeric"
+                                    placeholder="Min"
+                                    aria-label="Harga minimum"
+                                    class="w-full text-sm pl-7 pr-2 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                                />
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">Rp</span>
+                                <input
+                                    wire:model.live.debounce.500ms="maxPrice"
+                                    type="text"
+                                    inputmode="numeric"
+                                    placeholder="Max"
+                                    aria-label="Harga maksimum"
+                                    class="w-full text-sm pl-7 pr-2 py-2 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                                />
+                            </div>
                         </div>
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            @foreach ([[null, 20000, '< 20rb'], [20000, 50000, '20rb – 50rb'], [50000, null, '> 50rb']] as [$pMin, $pMax, $pLabel])
+                                <button type="button"
+                                    wire:click="setPriceRange({{ $pMin ?? 'null' }}, {{ $pMax ?? 'null' }})"
+                                    class="text-xs px-2 py-1 rounded-full border border-amber-200 text-amber-700 hover:bg-amber-50">
+                                    {{ $pLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+                        @php
+                            [$boundMin, $boundMax] = $this->priceBounds();
+                        @endphp
+                        @if($boundMin !== null || $boundMax !== null)
+                            <p class="text-xs text-neutral-500 mt-2">
+                                Menampilkan harga
+                                @if($boundMin !== null && $boundMax !== null)
+                                    Rp {{ number_format($boundMin, 0, ',', '.') }} – Rp {{ number_format($boundMax, 0, ',', '.') }}
+                                @elseif($boundMin !== null)
+                                    ≥ Rp {{ number_format($boundMin, 0, ',', '.') }}
+                                @else
+                                    ≤ Rp {{ number_format($boundMax, 0, ',', '.') }}
+                                @endif
+                            </p>
+                        @endif
                     </div>
 
                     <!-- Stock Filter -->
@@ -147,7 +181,7 @@
                                         @elseif($product->low_stock)
                                             <span class="absolute top-2 left-2 badge badge-sale">Stok Tipis</span>
                                         @endif
-                                        @php $activePromo = $product->promotionItems->first()?->promotion; @endphp
+                                        @php $activePromo = $product->promotionItems->first(fn ($i) => $i->promotion)?->promotion; @endphp
                                         @if($activePromo)
                                             <span class="absolute bottom-2 left-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">
                                                 {{ $activePromo->type === 'bundle' ? '🎁 Bundle' : '📦 Paket' }}
@@ -155,11 +189,12 @@
                                         @endif
                                     </a>
 
-                                    @auth('customer')
-                                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                    <div class="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                                        @auth('customer')
                                             <livewire:customer.wishlist.wishlist-button :product-id="$product->id" :key="'wish-'.$product->id" />
-                                        </div>
-                                    @endauth
+                                        @endauth
+                                        <livewire:customer.comparison.comparison-button :product-id="$product->id" :key="'cmp-'.$product->id" />
+                                    </div>
                                 </div>
 
                                 <div class="p-4">
@@ -203,7 +238,7 @@
                         <span class="text-6xl mb-4">🔍</span>
                         <h3 class="text-xl font-semibold text-neutral-900 mb-2">Produk Tidak Ditemukan</h3>
                         <p class="text-neutral-500 mb-6">Coba ubah filter atau kata kunci pencarian Anda</p>
-                        @if($search || $category || $minPrice || $maxPrice || $inStock)
+                        @if($search || $category || $minPrice || $maxPrice || $inStock || $promotion)
                             <button wire:click="clearFilters" class="btn-primary">
                                 Reset Filter
                             </button>

@@ -75,6 +75,9 @@
                                             </button>
                                         @endfor
                                     </div>
+                                    @error('rating')
+                                        <p class="mt-1 text-sm text-danger">{{ $message }}</p>
+                                    @enderror
                                 </div>
 
                                 <!-- Review Text -->

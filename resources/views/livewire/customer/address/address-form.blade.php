@@ -227,7 +227,8 @@
                             Jadikan sebagai alamat default
                         </label>
                         <p class="text-xs text-neutral-500 mt-1">
-                            Alamat ini akan otomatis terpilih saat checkout
+                            Alamat ini akan otomatis terpilih saat checkout. Alamat pertama selalu menjadi default,
+                            dan alamat default hanya bisa diganti dengan memilih alamat lain sebagai default.
                         </p>
                     </div>
                 </div>

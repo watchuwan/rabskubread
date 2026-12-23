@@ -4,27 +4,36 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 
+/**
+ * Data demo lengkap toko roti. Aman dijalankan berulang (idempoten):
+ * data yang sudah ada tidak diduplikasi dan stok/pemakaian voucher tidak di-reset.
+ *
+ * Akun demo (password: "password"):
+ * - Admin   : superadmin@tokroti.com, adminstaff@tokroti.com, staff@tokroti.com
+ * - Pelanggan: budi@example.com, siti@example.com, dst. (lihat CustomerSeeder)
+ */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         $this->call([
             ShieldSeeder::class,
-            CategorySeeder::class,
+            SettingSeeder::class,
+            FaqSeeder::class,
             ShippingMethodSeeder::class,
+            CategorySeeder::class,
+            ProductSeeder::class,
+            ProductVariantSeeder::class,
+            PromotionSeeder::class,
             VoucherSeeder::class,
             CustomerSeeder::class,
-            ProductSeeder::class,
-            PromotionSeeder::class,
-            AddressSeeder::class,
-            ProductReviewSeeder::class,
             OrderSeeder::class,
-            SettingSeeder::class,
-            // ThemeSeeder::class, // Apply a theme preset — change $active in ThemeSeeder to switch
-            FaqSeeder::class,
-            // ProductCsvSeeder::class, // Seed categories & products from database/csv/*.csv
+            ProductReviewSeeder::class,
+            ShoppingActivitySeeder::class,
+            ContactMessageSeeder::class,
+            // ThemeSeeder::class, // Terapkan preset tema — ubah $active di ThemeSeeder
         ]);
 
-        $this->command->info('✅ Database seeded successfully!');
+        $this->command?->info('✅ Database seeded successfully!');
     }
 }

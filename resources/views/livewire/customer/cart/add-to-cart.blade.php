@@ -1,5 +1,14 @@
 <div>
-    @if($product && $product->in_stock)
+    @if($product && $product->in_stock && $requiresVariant)
+        <a
+            href="{{ route('products.show', $product->slug) }}"
+            wire:navigate
+            class="inline-flex items-center gap-1 px-3 py-2 bg-amber-500 rounded-lg hover:bg-amber-600 transition-colors text-white text-xs font-semibold"
+            title="Pilih Varian"
+        >
+            Pilih Varian
+        </a>
+    @elseif($product && $product->in_stock)
         <button
             wire:click="addToCart"
             wire:loading.attr="disabled"

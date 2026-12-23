@@ -34,9 +34,9 @@ class AdminPanelProvider extends PanelProvider
             ->id("admin")
             ->path("admin")
             ->login(CustomLogin::class)
-            ->registration()
+            // No public registration: admin users are created by a super_admin in UserResource.
+            // No email verification: App\Models\User does not implement MustVerifyEmail.
             ->passwordReset()
-            ->emailVerification()
             ->profile()
             ->colors([
                 "primary" => "#F97316",

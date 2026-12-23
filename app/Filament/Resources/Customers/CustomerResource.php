@@ -70,4 +70,11 @@ class CustomerResource extends Resource
             ->withCount(['orders', 'reviews', 'addresses', 'wishlists'])
             ->withSum('orders as total_spent', 'total_amount');
     }
+
+    public static function getRecordRouteBindingEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        // Allow opening soft-deleted records (e.g. to restore them from the edit page).
+        return parent::getRecordRouteBindingEloquentQuery()
+            ->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
+    }
 }

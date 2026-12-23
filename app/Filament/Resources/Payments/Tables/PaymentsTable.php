@@ -2,9 +2,7 @@
 
 namespace App\Filament\Resources\Payments\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -70,14 +68,8 @@ class PaymentsTable
                     ]),
             ])
             ->recordActions([
-                EditAction::make()
-                    ->label(__('filament.common.edit')),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->label(__('filament.common.delete')),
-                ]),
+                ViewAction::make()
+                    ->label(__('filament.common.view')),
             ]);
     }
 }

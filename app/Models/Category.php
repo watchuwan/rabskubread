@@ -28,6 +28,20 @@ class Category extends Model implements HasMedia
         'is_active' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        // Products (incl. soft-deleted ones) are referenced by order history,
+        // so a category that still owns products must never be deleted.
+        static::deleting(function (Category $category): bool {
+            return ! $category->hasProducts();
+        });
+    }
+
+    public function hasProducts(): bool
+    {
+        return $this->products()->withTrashed()->exists();
+    }
+
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
@@ -70,5 +84,4 @@ class Category extends Model implements HasMedia
     public function scopeWithProductCount($query)
     {
         return $query->withCount(['activeProducts as products_count']);
-    }
-}
+    }}

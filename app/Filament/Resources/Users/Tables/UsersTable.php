@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Users\Schemas\UserForm;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
@@ -52,6 +54,7 @@ class UsersTable
                 TernaryFilter::make('is_active')
                     ->label(__('filament.common.active')),
                 TernaryFilter::make('email_verified_at')
+                    ->nullable()
                     ->label(__('filament.user.email_verified')),
                 SelectFilter::make('roles')
                     ->relationship('roles', 'name')
@@ -60,11 +63,18 @@ class UsersTable
             ->recordActions([
                 EditAction::make()
                     ->label(__('filament.common.edit')),
+                DeleteAction::make()
+                    ->hidden(fn ($record): bool => UserForm::isSelf($record)),
             ])
+            ->checkIfRecordIsSelectableUsing(fn ($record): bool => ! UserForm::isSelf($record))
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->label(__('filament.common.delete')),
+                        ->label(__('filament.common.delete'))
+                        ->action(function (\Illuminate\Support\Collection $records): void {
+                            $records->reject(fn ($record) => UserForm::isSelf($record))
+                                ->each->delete();
+                        }),
                 ]),
             ]);
     }

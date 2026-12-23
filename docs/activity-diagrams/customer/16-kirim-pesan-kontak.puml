@@ -1,0 +1,35 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kirim Pesan Kontak
+|Pengguna|
+start
+:Membuka halaman Kontak;
+:Mengisi nama, email, subjek & pesan;
+:Klik "Kirim Pesan";
+|Sistem|
+if (Kolom jebakan (honeypot) terisi?) then (ya)
+  :Anggap bot, tampilkan sukses palsu
+  tanpa menyimpan;
+  stop
+elseif (Lebih dari 3 pesan per 10 menit dari IP ini?) then (ya)
+  :Tampilkan "Terlalu banyak pesan, coba lagi nanti";
+  stop
+elseif (Input valid?) then (tidak)
+  :Tampilkan pesan error pada field;
+  stop
+else (ya)
+  :Simpan pesan (status belum dibaca);
+  :Tampilkan "Pesan terkirim";
+endif
+|Admin|
+:Membaca & membalas pesan
+(use case Kelola Pesan Kontak);
+stop
+@enduml

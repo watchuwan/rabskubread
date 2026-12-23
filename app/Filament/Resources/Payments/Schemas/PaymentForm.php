@@ -7,8 +7,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Components\Actions\Action;
 use Filament\Schemas\Schema;
 
 class PaymentForm
@@ -23,14 +21,11 @@ class PaymentForm
                             ->label(__('filament.payment.order'))
                             ->relationship('order', 'order_number')
                             ->searchable()
-                            ->preload()
-                            ->required()
+                            ->disabled()
                             ->columnSpanFull(),
                         TextInput::make('payment_number')
                             ->label(__('filament.payment.payment_number'))
-                            ->required()
-                            ->disabled()
-                            ->dehydrated(false),
+                            ->disabled(),
                         Select::make('status')
                             ->label(__('filament.payment.status'))
                             ->options([
@@ -40,8 +35,8 @@ class PaymentForm
                                 'expired' => __('filament.payment.status_expired'),
                                 'refunded' => __('filament.payment.status_refunded'),
                             ])
-                            ->default('pending')
-                            ->required()
+                            ->disabled()
+                            ->helperText(__('filament.payment.readonly_helper'))
                             ->native(false),
                     ])
                     ->columns(2),
@@ -53,19 +48,21 @@ class PaymentForm
                             ->required()
                             ->numeric()
                             ->prefix('Rp')
-                            ->minValue(0),
+                            ->disabled(),
                         DateTimePicker::make('paid_at')
-                            ->label(__('filament.payment.paid_at')),
+                            ->label(__('filament.payment.paid_at'))
+                            ->disabled(),
                         TextInput::make('midtrans_transaction_id')
                             ->label(__('filament.payment.transaction_id'))
-                            ->disabled()
-                            ->dehydrated(false),
+                            ->disabled(),
                         Textarea::make('midtrans_response')
                             ->label(__('filament.payment.midtrans_response'))
                             ->columnSpanFull()
-                            ->rows(3)
-                            ->disabled()
-                            ->dehydrated(false),
+                            ->rows(6)
+                            ->formatStateUsing(fn ($state): ?string => is_array($state)
+                                ? json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+                                : $state)
+                            ->disabled(),
                     ])
                     ->columns(2),
             ]);

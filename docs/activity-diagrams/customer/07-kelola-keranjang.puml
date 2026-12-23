@@ -1,0 +1,59 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Keranjang
+|Pengguna|
+start
+:Membuka halaman Keranjang;
+|Sistem|
+if (Login & email terverifikasi?) then (tidak)
+  :Arahkan ke Masuk / Verifikasi Email;
+  stop
+else (ya)
+endif
+:Hapus otomatis item yang produk / variannya
+tidak aktif / sudah dihapus (beri tahu pengguna);
+:Harga item = harga produk + selisih harga varian;
+:Hitung promo bundle / paket
+(hanya untuk produk tanpa varian);
+:Tampilkan subtotal, diskon promo,
+PPN 11% & total sementara;
+repeat
+  |Pengguna|
+  if (Aksi?) then (Ubah jumlah)
+    :Klik - / + atau ketik jumlah;
+    |Sistem|
+    if (Item milik keranjang sendiri
+    & jumlah 1..stok varian / produk?) then (ya)
+      :Simpan jumlah baru;
+    else (tidak)
+      :Tolak & tampilkan pesan;
+    endif
+  elseif () then (Hapus item)
+    |Pengguna|
+    :Klik "Hapus";
+    |Sistem|
+    :Hapus item (hanya milik sendiri);
+  else (Kosongkan)
+    |Pengguna|
+    :Klik "Kosongkan Keranjang";
+    |Sistem|
+    :Hapus semua item;
+  endif
+  :Hitung ulang promo, PPN & total;
+  |Pengguna|
+repeat while (Masih mengubah?) is (ya) not (tidak)
+if (Keranjang berisi?) then (ya)
+  :Klik "Checkout"
+  (voucher dipakai di halaman checkout);
+else (tidak)
+  :Klik "Belanja Sekarang";
+endif
+stop
+@enduml

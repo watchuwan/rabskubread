@@ -1,0 +1,30 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat Poin Loyalitas
+|Sistem|
+start
+:Pesanan pelanggan berubah ke "Selesai";
+:Tambah poin = total pesanan / Rp 10.000
+(berlaku 1 tahun);
+|Pengguna|
+:Membuka menu "Poin Loyalitas";
+|Sistem|
+if (Login & email terverifikasi?) then (tidak)
+  :Arahkan ke Masuk / Verifikasi Email;
+  stop
+else (ya)
+endif
+:Hitung saldo poin yang belum kedaluwarsa;
+:Tampilkan saldo & riwayat poin
+(dari pesanan & hadiah referral);
+|Pengguna|
+:Melihat poin yang dimiliki;
+stop
+@enduml

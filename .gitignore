@@ -23,3 +23,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 SETUP_GUIDE.md
+
+# Playwright E2E
+/tests/e2e/.artifacts

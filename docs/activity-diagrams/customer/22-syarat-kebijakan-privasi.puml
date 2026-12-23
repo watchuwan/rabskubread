@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat Syarat & Ketentuan dan Kebijakan Privasi
+|Pengguna|
+start
+if (Dari mana?) then (footer)
+  :Klik "Syarat & Ketentuan" atau
+  "Kebijakan Privasi" di footer;
+else (form daftar / checkout)
+  :Klik tautan pada kalimat persetujuan
+  (terbuka di tab baru);
+endif
+|Sistem|
+:Ambil kontak toko dari Pengaturan;
+if (Halaman yang dibuka?) then (Syarat & Ketentuan)
+  :Tampilkan ketentuan akun, produk & varian,
+  promo & voucher, PPN & pembayaran, pengiriman,
+  pembatalan & refund, poin & referral, ulasan;
+else (Kebijakan Privasi)
+  :Tampilkan data yang dikumpulkan, data pembayaran
+  (diproses Midtrans), penggunaan & pembagian data,
+  keamanan, hak pengguna & cookie;
+endif
+|Pengguna|
+if (Ada pertanyaan?) then (ya)
+  :Klik tautan halaman Kontak;
+  |Sistem|
+  :Menuju use case "Kirim Pesan Kontak";
+  |Pengguna|
+else (tidak)
+endif
+stop
+@enduml

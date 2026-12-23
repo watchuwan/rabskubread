@@ -2,46 +2,80 @@
 
 namespace Database\Seeders;
 
-use App\Models\{Category, Product};
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ShippingMethod;
+use App\Models\StockMovement;
+use Database\Seeders\Concerns\ReadsCsv;
 use Illuminate\Database\Seeder;
 
+/**
+ * Produk dari database/csv/products.csv (idempoten, kunci: sku).
+ *
+ * Stok awal hanya diisi saat produk pertama kali dibuat, sehingga menjalankan
+ * seeder ulang tidak menimpa stok yang sudah berkurang karena pesanan.
+ * Foto produk tidak di-seed; unggah lewat panel admin.
+ */
 class ProductSeeder extends Seeder
 {
+    use ReadsCsv;
+
+    /** Kue utuh rapuh: tidak dikirim lewat kurir reguler. */
+    private const FRAGILE_CATEGORIES = ['Cake'];
+
     public function run(): void
     {
-        $products = [
-            ['name' => 'Roti Tawar Gandum', 'category' => 'Roti Tawar', 'price' => 15000, 'stock' => 50, 'desc' => 'Roti tawar gandum utuh, kaya serat'],
-            ['name' => 'Roti Tawar Susu', 'category' => 'Roti Tawar', 'price' => 16000, 'stock' => 45, 'desc' => 'Roti tawar lembut dengan susu segar'],
-            ['name' => 'Croissant Butter', 'category' => 'Croissant', 'price' => 18000, 'stock' => 30, 'desc' => 'Croissant klasik dengan butter premium'],
-            ['name' => 'Croissant Almond', 'category' => 'Croissant', 'price' => 22000, 'stock' => 20, 'desc' => 'Croissant dengan filling almond'],
-            ['name' => 'Donat Coklat', 'category' => 'Donat', 'price' => 12000, 'stock' => 40, 'desc' => 'Donat lembut dengan topping coklat'],
-            ['name' => 'Donat Strawberry', 'category' => 'Donat', 'price' => 13000, 'stock' => 38, 'desc' => 'Donat dengan glaze strawberry'],
-            ['name' => 'Cookies Almond', 'category' => 'Kue Kering', 'price' => 25000, 'stock' => 25, 'desc' => 'Cookies renyah dengan almond slice'],
-            ['name' => 'Cookies Chocolate Chip', 'category' => 'Kue Kering', 'price' => 28000, 'stock' => 30, 'desc' => 'Cookies dengan chocolate chip premium'],
-            ['name' => 'Red Velvet Cake', 'category' => 'Cake', 'price' => 85000, 'stock' => 10, 'desc' => 'Red velvet cake dengan cream cheese frosting'],
-            ['name' => 'Chocolate Cake', 'category' => 'Cake', 'price' => 95000, 'stock' => 8, 'desc' => 'Chocolate cake berlapis dengan ganache'],
-            ['name' => 'Baguette Original', 'category' => 'Baguette', 'price' => 20000, 'stock' => 15, 'desc' => 'Baguette khas Prancis dengan crust renyah'],
-            ['name' => 'Cupcake Vanilla', 'category' => 'Cupcake', 'price' => 15000, 'stock' => 35, 'desc' => 'Cupcake vanilla dengan buttercream'],
-        ];
+        $categories = Category::pluck('id', 'name');
+        $shipping = ShippingMethod::pluck('id', 'code');
 
-        foreach ($products as $p) {
-            $category = Category::where('name', $p['category'])->first();
-            if (!$category) continue;
+        foreach ($this->readCsv('products.csv') as $i => $row) {
+            $categoryId = $categories[$row['category']] ?? null;
 
-            Product::updateOrCreate(
-                ['name' => $p['name']],
-                [
-                    'category_id' => $category->id,
-                    'price' => $p['price'],
-                    'stock' => $p['stock'],
-                    'description' => $p['desc'],
-                    'sku' => 'SKU-' . strtoupper(substr(md5($p['name']), 0, 8)),
-                    'low_stock_threshold' => 10,
-                    'is_active' => true,
-                    'view_count' => rand(10, 500),
-                    'rating_average' => rand(40, 50) / 10,
-                    'review_count' => rand(5, 50),
-                ]
+            if (! $categoryId) {
+                throw new \RuntimeException("Kategori '{$row['category']}' untuk {$row['name']} tidak ada di categories.csv");
+            }
+
+            $product = Product::withTrashed()->firstOrNew(['sku' => $row['sku']]);
+            $isNew = ! $product->exists;
+
+            $product->fill([
+                'category_id' => $categoryId,
+                'name' => $row['name'],
+                'description' => $row['description'] ?: null,
+                'price' => (float) $row['price'],
+                'low_stock_threshold' => (int) ($row['low_stock_threshold'] ?: 10),
+                'ingredients' => $this->csvList($row['ingredients']),
+                'allergens' => $this->csvList($row['allergens']),
+                'preparation_time' => $row['preparation_time'] !== '' ? (int) $row['preparation_time'] : null,
+                'size' => $row['size'] ?: null,
+                'calories' => $row['calories'] !== '' ? (int) $row['calories'] : null,
+                'is_customizable' => (bool) $row['is_customizable'],
+                'is_active' => (bool) $row['is_active'],
+            ]);
+
+            if ($isNew) {
+                $product->stock = 0;
+                // Angka kunjungan awal yang stabil (bukan acak) agar urutan "Terpopuler" konsisten.
+                $product->view_count = 40 + (($i * 37) % 260);
+            }
+
+            $product->save();
+
+            $initialStock = (int) $row['stock'];
+            if ($isNew && $initialStock > 0) {
+                StockMovement::record($product, 'in', $initialStock, 'initial', null, 'Stok awal');
+                // Query langsung (bukan simpan model) agar tidak tercatat dua kali sebagai penyesuaian.
+                Product::whereKey($product->id)->update(['stock' => $initialStock]);
+                $product->stock = $initialStock;
+                $product->syncOriginalAttribute('stock');
+            }
+
+            $codes = in_array($row['category'], self::FRAGILE_CATEGORIES, true)
+                ? ['PICKUP', 'EXP', 'SAME']
+                : ['PICKUP', 'REG', 'EXP', 'SAME'];
+
+            $product->shippingMethods()->sync(
+                collect($codes)->map(fn ($c) => $shipping[$c] ?? null)->filter()->values()->all()
             );
         }
     }

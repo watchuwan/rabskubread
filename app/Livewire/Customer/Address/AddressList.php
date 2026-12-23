@@ -27,11 +27,13 @@ class AddressList extends Component
     {
         $customer = auth()->guard('customer')->user();
         
-        // Reset all default addresses
-        Address::where('customer_id', $customer->id)->update(['is_default' => false]);
-        
-        // Set new default
-        Address::where('customer_id', $customer->id)->where('id', $addressId)->update(['is_default' => true]);
+        // Ensure the address belongs to this customer before touching existing defaults
+        $address = Address::where('customer_id', $customer->id)->findOrFail($addressId);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($customer, $address) {
+            Address::where('customer_id', $customer->id)->where('id', '!=', $address->id)->update(['is_default' => false]);
+            $address->update(['is_default' => true]);
+        });
         
         $this->dispatch('toast', message: 'Alamat default berhasil diubah', type: 'success');
     }

@@ -17,10 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'set-locale' => \App\Http\Middleware\SetLocale\SetLocale::class,
             'track-visitor' => \App\Http\Middleware\TrackVisitor::class,
             'auth.customer' => \Illuminate\Auth\Middleware\Authenticate::class . ':customer',
-            'guest:customer' => \App\Http\Middleware\RedirectIfAuthenticated::class . ':customer',
         ]);
 
         $middleware->redirectGuestsTo(fn() => route('login'));
+        // Used by the built-in `guest` middleware (routes use `guest:customer`).
+        $middleware->redirectUsersTo(fn() => route('home'));
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {

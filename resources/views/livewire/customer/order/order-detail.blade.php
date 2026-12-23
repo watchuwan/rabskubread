@@ -50,39 +50,56 @@
                         @foreach($order->items as $item)
                             <div class="p-6 flex gap-4">
                                 <div class="w-24 h-24 bg-neutral-100 rounded-lg overflow-hidden flex-shrink-0">
-                                    <x-ui.product-image :src="$item->product->main_image" :alt="$item->product->name" />
+                                    <x-ui.product-image :src="$item->product?->main_image" :alt="$item->product?->name ?? 'Produk'" />
                                 </div>
                                 <div class="flex-1">
                                     <h3 class="font-semibold text-neutral-900 mb-1">
-                                        {{ $item->product->name }}
+                                        {{ $item->product?->name ?? 'Produk tidak tersedia' }}
+                                        @if($item->variant_name)<span class="block text-xs font-normal text-neutral-500" data-testid="item-variant">Varian: {{ $item->variant_name }}</span>@endif
                                     </h3>
                                     <p class="text-sm text-neutral-500 mb-2">
-                                        {{ $item->product->category->name }}
+                                        {{ $item->product?->category?->name }}
                                     </p>
                                     <div class="flex items-center gap-4 text-sm text-neutral-600">
-                                        <span>{{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}</span>
+                                        <span>{{ $item->quantity }} x Rp {{ number_format($item->price, 0, ',', '.') }}</span>
                                     </div>
                                     <p class="text-sm font-medium text-neutral-900 mt-2">
                                         Subtotal: Rp {{ number_format($item->subtotal, 0, ',', '.') }}
                                     </p>
+                                    @if($order->status === 'completed' && $item->product && ! $item->product->trashed() && $item->product->is_active)
+                                        <a href="{{ route('products.show', $item->product->slug) }}#reviews" wire:navigate
+                                            class="inline-flex items-center gap-1 mt-2 text-sm font-medium text-cream-600 hover:text-cream-700">
+                                            ★ Beri Ulasan
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
-                <!-- Shipping Address -->
-                @if($order->shippingAddress)
+                <!-- Shipping Address (snapshot saat checkout, fallback ke alamat tersimpan) -->
+                @if($shippingAddress)
                     <div class="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
                         <h2 class="text-lg font-semibold text-neutral-900 mb-4">
                             <svg class="w-6 h-6 inline mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                             Alamat Pengiriman
                         </h2>
                         <div class="space-y-2 text-sm text-neutral-600">
-                            <p class="font-medium text-neutral-900">{{ $order->shippingAddress->label }}</p>
-                            <p>{{ $order->shippingAddress->street_address }}</p>
-                            <p>{{ $order->shippingAddress->city }}, {{ $order->shippingAddress->state }} {{ $order->shippingAddress->postal_code }}</p>
-                            <p><svg class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ $order->shippingAddress->phone }}</p>
+                            <p class="font-medium text-neutral-900">
+                                {{ $shippingAddress['label'] ?? '' }}
+                                @if(!empty($shippingAddress['recipient_name']))
+                                    <span class="font-normal text-neutral-600">— {{ $shippingAddress['recipient_name'] }}</span>
+                                @endif
+                            </p>
+                            <p>{{ $shippingAddress['street_address'] ?? '' }}</p>
+                            <p>
+                                {{ collect([$shippingAddress['district'] ?? null, $shippingAddress['city'] ?? null, $shippingAddress['state'] ?? null])->filter()->implode(', ') }}
+                                {{ $shippingAddress['postal_code'] ?? '' }}
+                            </p>
+                            @if(!empty($shippingAddress['phone']))
+                                <p><svg class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg> {{ $shippingAddress['phone'] }}</p>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -95,13 +112,14 @@
                     </h2>
                     <div class="space-y-3">
                         <div class="flex justify-between text-sm">
-                            <span class="text-neutral-600">Metode Pembayaran</span>
-                            <span class="font-medium text-neutral-900">{{ $order->payment->payment_number ?? '-' }}</span>
+                            <span class="text-neutral-600">Nomor Pembayaran</span>
+                            <span class="font-medium text-neutral-900">{{ $order->payment?->payment_number ?? '-' }}</span>
                         </div>
+                        @php($paymentStatus = $order->payment?->status)
                         <div class="flex justify-between text-sm">
                             <span class="text-neutral-600">Status Pembayaran</span>
-                            <span class="font-medium {{ $order->payment_status === 'success' ? 'text-success' : 'text-warning' }}">
-                                {{ ucfirst($order->payment_status) }}
+                            <span class="font-medium {{ $paymentStatus === 'success' ? 'text-success' : (in_array($paymentStatus, ['failed', 'expired']) ? 'text-danger' : 'text-warning') }}">
+                                {{ $paymentStatus ? ucfirst($paymentStatus) : '-' }}
                             </span>
                         </div>
                         @if($order->paid_at)
@@ -160,6 +178,20 @@
                             </div>
                         @endif
 
+                        @if($order->cancelled_at)
+                            <div class="flex gap-4">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-8 h-8 rounded-full bg-danger flex items-center justify-center">
+                                        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </div>
+                                </div>
+                                <div class="flex-1 pb-4">
+                                    <p class="font-medium text-neutral-900">Pesanan Dibatalkan</p>
+                                    <p class="text-sm text-neutral-500">{{ $order->cancelled_at->format('d M Y, H:i') }}</p>
+                                </div>
+                            </div>
+                        @endif
+
                         @if($order->completed_at)
                             <div class="flex gap-4">
                                 <div class="flex flex-col items-center">
@@ -187,20 +219,26 @@
                             <span>Subtotal</span>
                             <span class="font-medium">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                         </div>
+                        @if($order->promotion_discount > 0)
+                            <div class="flex justify-between text-sm text-success">
+                                <span>Diskon Promosi</span>
+                                <span class="font-medium">- Rp {{ number_format($order->promotion_discount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
+                        @if($order->voucher_only_discount > 0)
+                            <div class="flex justify-between text-sm text-success">
+                                <span>Diskon Voucher</span>
+                                <span class="font-medium">- Rp {{ number_format($order->voucher_only_discount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
                         <div class="flex justify-between text-sm text-neutral-600">
-                            <span>Pajak (11%)</span>
-                            <span class="font-medium">Rp {{ number_format($order->tax, 0, ',', '.') }}</span>
+                            <span>{{ $taxLabel }}</span>
+                            <span class="font-medium">Rp {{ number_format($order->tax_amount, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-sm text-neutral-600">
                             <span>Ongkos Kirim</span>
                             <span class="font-medium">Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</span>
                         </div>
-                        @if($order->discount > 0)
-                            <div class="flex justify-between text-sm text-success">
-                                <span>Diskon</span>
-                                <span class="font-medium">- Rp {{ number_format($order->discount, 0, ',', '.') }}</span>
-                            </div>
-                        @endif
 
                         <div class="border-t border-neutral-200 pt-3"></div>
 
@@ -226,7 +264,13 @@
                             </a>
                         @endif
 
-                        @if(in_array($order->status, ['pending', 'processing']))
+                        @if($order->status === 'processing')
+                            <p class="text-sm text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-lg p-3">
+                                Pesanan sudah dibayar. Hubungi toko untuk pembatalan/refund.
+                            </p>
+                        @endif
+
+                        @if($order->canBeCancelled())
                             <button
                                 @click="$dispatch('open-modal', 'cancel-order')"
                                 class="btn-secondary w-full text-danger border-danger hover:bg-danger-50"
@@ -250,7 +294,7 @@
                         <p class="text-xs text-neutral-600 mb-3">
                             Hubungi kami jika ada masalah dengan pesanan Anda
                         </p>
-                        <a href="#" class="text-sm text-cream-600 hover:text-cream-700 font-medium">
+                        <a href="{{ route('contact') }}" wire:navigate class="text-sm text-cream-600 hover:text-cream-700 font-medium">
                             Hubungi Customer Service →
                         </a>
                     </div>
@@ -259,6 +303,7 @@
         </div>
     </div>
 
+    @if($order->canBeCancelled())
     <!-- Cancel Order Modal -->
     <div
         x-data="{ show: false }"
@@ -309,7 +354,7 @@
 
                 <!-- Message -->
                 <p class="text-sm text-neutral-600 text-center mb-6">
-                    Pesanan #{{ $order->order_number }} akan dibatalkan dan stok produk akan dikembalikan. Tindakan ini tidak dapat dibatalkan.
+                    Pesanan #{{ $order->order_number }} yang belum dibayar akan dibatalkan. Tindakan ini tidak dapat dibatalkan.
                 </p>
 
                 <!-- Actions -->
@@ -331,4 +376,5 @@
             </div>
         </div>
     </div>
+    @endif
 </div>

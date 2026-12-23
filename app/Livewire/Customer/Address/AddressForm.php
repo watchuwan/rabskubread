@@ -3,13 +3,16 @@
 namespace App\Livewire\Customer\Address;
 
 use App\Models\Address;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
 #[Layout('layouts.customer')]
 class AddressForm extends Component
 {
+    #[Locked]
     public ?int $addressId = null;
     
     #[Rule('required|string|max:255')]
@@ -167,50 +170,52 @@ class AddressForm extends Component
         // Combine city_type and city
         $fullCity = $this->city_type . ' ' . $this->city;
 
-        // If setting as default, reset other defaults
-        if ($this->is_default) {
-            Address::where('customer_id', $customer->id)->update(['is_default' => false]);
-        }
+        $attributes = [
+            'label' => $this->label,
+            'street_address' => $this->street_address,
+            'city' => $fullCity,
+            'district' => $this->district,
+            'state' => $state,
+            'postal_code' => $this->postal_code,
+            'country' => $country,
+            'phone' => $this->phone,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+        ];
 
-        if ($this->addressId) {
-            // Update existing
-            $address = Address::where('customer_id', $customer->id)
-                ->findOrFail($this->addressId);
+        DB::transaction(function () use ($customer, $attributes) {
+            $address = $this->addressId
+                ? Address::where('customer_id', $customer->id)->lockForUpdate()->findOrFail($this->addressId)
+                : null;
 
-            $address->update([
-                'label' => $this->label,
-                'street_address' => $this->street_address,
-                'city' => $fullCity,
-                'district' => $this->district,
-                'state' => $state,
-                'postal_code' => $this->postal_code,
-                'country' => $country,
-                'phone' => $this->phone,
-                'latitude' => $this->latitude,
-                'longitude' => $this->longitude,
-                'is_default' => $this->is_default,
-            ]);
+            $hasOtherDefault = Address::where('customer_id', $customer->id)
+                ->when($address, fn ($q) => $q->where('id', '!=', $address->id))
+                ->where('is_default', true)
+                ->exists();
 
-            $this->dispatch('toast', message: 'Alamat berhasil diupdate', type: 'success');
-        } else {
-            // Create new
-            Address::create([
-                'customer_id' => $customer->id,
-                'label' => $this->label,
-                'street_address' => $this->street_address,
-                'city' => $fullCity,
-                'district' => $this->district,
-                'state' => $state,
-                'postal_code' => $this->postal_code,
-                'country' => $country,
-                'phone' => $this->phone,
-                'latitude' => $this->latitude,
-                'longitude' => $this->longitude,
-                'is_default' => $this->is_default,
-            ]);
+            // A customer must always have exactly one default address:
+            // the first address becomes default automatically, and the current
+            // default stays default until another address is chosen as default.
+            $isDefault = $this->is_default || ! $hasOtherDefault;
 
-            $this->dispatch('toast', message: 'Alamat berhasil ditambahkan', type: 'success');
-        }
+            if ($isDefault) {
+                Address::where('customer_id', $customer->id)
+                    ->when($address, fn ($q) => $q->where('id', '!=', $address->id))
+                    ->update(['is_default' => false]);
+            }
+
+            $attributes['is_default'] = $isDefault;
+
+            if ($address) {
+                $address->update($attributes);
+            } else {
+                Address::create($attributes + ['customer_id' => $customer->id]);
+            }
+
+            $this->is_default = $isDefault;
+        });
+
+        $this->dispatch('toast', message: $this->addressId ? 'Alamat berhasil diupdate' : 'Alamat berhasil ditambahkan', type: 'success');
 
         redirect()->route('addresses.index');
     }

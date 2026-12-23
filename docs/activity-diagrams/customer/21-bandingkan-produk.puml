@@ -1,0 +1,52 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Bandingkan Produk
+|Pengguna|
+start
+:Klik "Bandingkan" pada kartu / detail produk;
+|Sistem|
+if (Login & email terverifikasi?) then (tidak)
+  :Arahkan ke Masuk / Verifikasi Email;
+  stop
+else (ya)
+endif
+if (Produk sudah ada di daftar?) then (ya)
+  :Hapus dari daftar perbandingan;
+elseif (Sudah 4 produk?) then (ya)
+  :Tampilkan "Maksimal 4 produk";
+else (tidak)
+  :Tambahkan ke daftar perbandingan;
+endif
+:Perbarui penghitung di header;
+|Pengguna|
+:Membuka halaman Bandingkan;
+|Sistem|
+:Tampilkan tabel berdampingan: harga, kategori,
+ukuran, kalori, alergen & rating
+(hanya produk yang masih aktif);
+|Pengguna|
+if (Aksi?) then (Hapus satu)
+  :Klik "Hapus" pada kolom produk;
+  |Sistem|
+  :Hapus produk dari perbandingan;
+elseif () then (Kosongkan)
+  |Pengguna|
+  :Klik "Kosongkan";
+  |Sistem|
+  :Hapus semua perbandingan;
+else (Beli)
+  |Pengguna|
+  :Klik "Tambah ke Keranjang";
+  |Sistem|
+  :Menuju use case "Kelola Keranjang";
+endif
+|Pengguna|
+stop
+@enduml

@@ -2,11 +2,15 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Widgets\Support\Revenue;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
 class RevenueByCategoryChart extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?int $sort = 2;
 
     protected int | string | array $columnSpan = 1;
@@ -18,7 +22,10 @@ class RevenueByCategoryChart extends ChartWidget
 
     protected function getData(): array
     {
-        $revenue = DB::table('orders')
+        $query = DB::table('orders')
+            ->whereNull('orders.deleted_at');
+
+        $revenue = Revenue::applyPaid($query)
             ->join('order_items', 'orders.id', '=', 'order_items.order_id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->join('categories', 'products.category_id', '=', 'categories.id')

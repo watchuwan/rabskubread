@@ -4,13 +4,20 @@ namespace App\Livewire\Customer\Cart;
 
 use App\Models\Cart;
 use App\Models\CartItem;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class CartMiniDisplay extends Component
 {
+    #[Locked]
     public $cartItems = [];
+
+    #[Locked]
     public $subtotal = 0;
+
+    #[Locked]
     public $itemsCount = 0;
+
     public bool $isOpen = false;
 
     protected $listeners = ['cart-updated' => 'loadCart'];
@@ -27,9 +34,11 @@ class CartMiniDisplay extends Component
             $cart = Cart::with('items.product')->where('customer_id', $customer->id)->first();
 
             if ($cart) {
-                $this->cartItems = $cart->items->take(3); // Show max 3 items
-                $this->subtotal = $cart->subtotal;
-                $this->itemsCount = $cart->items_count;
+                // Abaikan item yang produknya sudah dihapus.
+                $items = $cart->items->filter(fn ($item) => $item->product !== null)->values();
+                $this->cartItems = $items->take(3); // Show max 3 items
+                $this->subtotal = $items->sum(fn ($item) => $item->product->price * $item->quantity);
+                $this->itemsCount = $items->sum('quantity');
             } else {
                 $this->cartItems = [];
                 $this->subtotal = 0;
@@ -42,12 +51,25 @@ class CartMiniDisplay extends Component
         }
     }
 
+    /**
+     * Cari item keranjang MILIK pelanggan yang sedang login (cegah IDOR).
+     */
+    private function findOwnItem(int $cartItemId): CartItem
+    {
+        $customerId = auth()->guard('customer')->id();
+
+        return CartItem::whereKey($cartItemId)
+            ->whereHas('cart', fn ($q) => $q->where('customer_id', $customerId))
+            ->with('product')
+            ->firstOrFail();
+    }
+
     public function increaseQuantity(int $cartItemId): void
     {
-        $cartItem = CartItem::findOrFail($cartItemId);
-        
+        $cartItem = $this->findOwnItem($cartItemId);
+
         // Check stock availability
-        if ($cartItem->quantity >= $cartItem->product->stock) {
+        if (! $cartItem->product || $cartItem->quantity >= $cartItem->product->stock) {
             $this->dispatch('toast', message: 'Jumlah melebihi stok tersedia', type: 'error');
             return;
         }
@@ -61,7 +83,7 @@ class CartMiniDisplay extends Component
 
     public function decreaseQuantity(int $cartItemId): void
     {
-        $cartItem = CartItem::findOrFail($cartItemId);
+        $cartItem = $this->findOwnItem($cartItemId);
         
         if ($cartItem->quantity <= 1) {
             // Remove item if quantity is 1
@@ -78,7 +100,7 @@ class CartMiniDisplay extends Component
 
     public function removeItem(int $cartItemId): void
     {
-        $cartItem = CartItem::findOrFail($cartItemId);
+        $cartItem = $this->findOwnItem($cartItemId);
         $cartItem->delete();
         
         $this->loadCart();

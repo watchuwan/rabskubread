@@ -43,6 +43,7 @@ class VoucherForm
                             ->required()
                             ->numeric()
                             ->minValue(0)
+                            ->maxValue(fn (callable $get): ?int => $get('type') === 'percentage' ? 100 : null)
                             ->prefix(fn (callable $get): string => $get('type') === 'percentage' ? '%' : 'Rp')
                             ->helperText(fn (callable $get): string => $get('type') === 'percentage' ? __('filament.voucher.value_percentage_helper') : __('filament.voucher.value_fixed_helper')),
                         Textarea::make('description')
@@ -70,8 +71,10 @@ class VoucherForm
                             ->helperText(__('filament.voucher.max_discount_helper')),
                         TextInput::make('usage_limit')
                             ->label(__('filament.voucher.usage_limit'))
-                            ->numeric()
+                            ->integer()
                             ->minValue(0)
+                            // Store "unlimited" consistently as NULL (0 is treated as unlimited too).
+                            ->dehydrateStateUsing(fn ($state): ?int => blank($state) || (int) $state === 0 ? null : (int) $state)
                             ->helperText(__('filament.voucher.usage_limit_helper')),
                         TextInput::make('usage_count')
                             ->label(__('filament.voucher.used_count'))
@@ -93,6 +96,7 @@ class VoucherForm
                         DateTimePicker::make('valid_until')
                             ->label(__('filament.voucher.expires_at'))
                             ->required()
+                            ->afterOrEqual('valid_from')
                             ->native(false),
                         Toggle::make('is_active')
                             ->label(__('filament.voucher.is_active'))

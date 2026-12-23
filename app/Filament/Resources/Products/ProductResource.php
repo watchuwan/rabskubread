@@ -49,7 +49,7 @@ class ProductResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\VariantsRelationManager::class,
         ];
     }
 
@@ -69,5 +69,12 @@ class ProductResource extends Resource
             ->withCount(['reviews', 'wishlists', 'cartItems', 'orderItems'])
             ->withAvg('reviews as average_rating', 'rating')
             ->latest();
+    }
+
+    public static function getRecordRouteBindingEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        // Allow opening soft-deleted records (e.g. to restore them from the edit page).
+        return parent::getRecordRouteBindingEloquentQuery()
+            ->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
     }
 }

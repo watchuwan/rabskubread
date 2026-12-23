@@ -17,10 +17,8 @@ class MyReviews extends Component
         $review = ProductReview::where('customer_id', auth()->guard('customer')->id())
             ->findOrFail($reviewId);
         
+        // Product rating is recalculated by the ProductReview deleted() event.
         $review->delete();
-        
-        // Update product rating
-        $review->product->updateRating();
         
         $this->dispatch('toast', message: 'Ulasan berhasil dihapus', type: 'success');
     }

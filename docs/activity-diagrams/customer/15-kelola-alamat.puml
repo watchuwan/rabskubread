@@ -1,0 +1,60 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Alamat
+|Pengguna|
+start
+:Membuka halaman Alamat;
+|Sistem|
+:Tampilkan alamat milik pelanggan;
+|Pengguna|
+if (Aksi?) then (Tambah)
+  :Mengisi label, alamat, kecamatan, kota,
+  provinsi, kode pos & telepon;
+  |Sistem|
+  if (Valid?) then (ya)
+    :Simpan alamat;
+    if (Alamat pertama?) then (ya)
+      :Jadikan alamat utama otomatis;
+    else (tidak)
+    endif
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+elseif () then (Ubah)
+  |Pengguna|
+  :Mengubah data alamat;
+  |Sistem|
+  if (Alamat milik sendiri?) then (ya)
+    :Simpan perubahan;
+  else (tidak)
+    :Tolak (403);
+  endif
+elseif () then (Jadikan utama)
+  |Pengguna|
+  :Klik "Jadikan Utama";
+  |Sistem|
+  :Lepas status utama alamat lain
+  & set alamat ini sebagai utama;
+else (Hapus)
+  |Pengguna|
+  :Klik "Hapus" & konfirmasi;
+  |Sistem|
+  :Hapus alamat;
+  if (Yang dihapus alamat utama
+  & masih ada alamat lain?) then (ya)
+    :Jadikan alamat lain sebagai utama;
+  else (tidak)
+  endif
+endif
+:Perbarui daftar alamat
+(status utama tidak bisa dihilangkan tanpa pengganti);
+|Pengguna|
+stop
+@enduml

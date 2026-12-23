@@ -67,8 +67,10 @@ return [
     'order_status' => [
         'pending' => 'Pending',
         'processing' => 'Processing',
+        'shipped' => 'Shipped',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
+        'refunded' => 'Refunded',
     ],
 
     // Product
@@ -111,10 +113,15 @@ return [
         'active_helper' => 'Show this category on the storefront',
         'sort_order' => 'Sort Order',
         'products' => 'Products',
+        'has_products' => 'Category still has products',
+        'has_products_body' => 'Move or permanently delete the products in these categories first: :names',
     ],
 
     // Order
     'order' => [
+        'status_transition_helper' => 'Only valid next statuses can be selected.',
+        'pricing_readonly_helper' => 'Prices are calculated at checkout and cannot be changed.',
+        'transition_failed' => 'Order status could not be changed',
         'order_number' => 'Order Number',
         'customer' => 'Customer',
         'status' => 'Status',
@@ -174,6 +181,7 @@ return [
 
     // User
     'user' => [
+        'self_protected_helper' => 'You cannot deactivate your own account or change your own roles.',
         'name' => 'Name',
         'email' => 'Email',
         'role' => 'Role',
@@ -238,7 +246,7 @@ return [
         'value_fixed_helper' => 'Enter fixed discount amount',
         'min_order_amount_helper' => 'Minimum order amount required to use this voucher',
         'max_discount_helper' => 'Maximum discount amount (leave empty for no limit)',
-        'usage_limit_helper' => 'Total times this voucher can be used (leave empty for unlimited)',
+        'usage_limit_helper' => 'Total times this voucher can be used (leave empty or 0 for unlimited)',
         'active_helper' => 'Enable/disable this voucher',
         'status_valid' => 'Valid',
         'status_expired' => 'Expired',
@@ -254,6 +262,7 @@ return [
 
     // Payment
     'payment' => [
+        'readonly_helper' => 'Payment status is updated automatically by Midtrans and the order status flow.',
         'order' => 'Order',
         'method' => 'Payment Method',
         'amount' => 'Amount',

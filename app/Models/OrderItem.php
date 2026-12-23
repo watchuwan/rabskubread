@@ -13,6 +13,8 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'product_variant_id',
+        'variant_name',
         'promotion_id',
         'quantity',
         'price',
@@ -40,5 +42,18 @@ class OrderItem extends Model
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /** Nama untuk ditampilkan, memakai snapshot nama varian saat checkout. */
+    public function displayName(): string
+    {
+        $name = $this->product?->name ?? 'Produk';
+
+        return $this->variant_name ? "{$name} — {$this->variant_name}" : $name;
     }
 }

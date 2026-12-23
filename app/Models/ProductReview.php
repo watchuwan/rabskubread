@@ -27,6 +27,39 @@ class ProductReview extends Model
         'approved_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Keep approved_at in sync with the approval toggle (e.g. Filament edit form).
+        static::saving(function (ProductReview $review) {
+            if ($review->isDirty('is_approved')) {
+                $review->approved_at = $review->is_approved ? ($review->approved_at ?? now()) : null;
+            }
+        });
+
+        // Recalculate product rating whenever something that affects it changes,
+        // regardless of where the change comes from (admin form, bulk action, code).
+        static::saved(function (ProductReview $review) {
+            if ($review->wasChanged(['is_approved', 'rating', 'product_id']) || $review->wasRecentlyCreated) {
+                $review->refreshProductRatings();
+            }
+        });
+
+        static::deleted(function (ProductReview $review) {
+            $review->refreshProductRatings();
+        });
+    }
+
+    private function refreshProductRatings(): void
+    {
+        // If the review moved to another product, the previous product needs a recount too.
+        $productIds = array_unique(array_filter([
+            $this->product_id,
+            $this->getPrevious()['product_id'] ?? null,
+        ]));
+
+        Product::whereIn('id', $productIds)->get()->each->updateRating();
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
@@ -52,13 +85,13 @@ class ProductReview extends Model
         return $query->where('rating', $rating);
     }
 
+    /** Rating recalculation happens in the saved() model event. */
     public function approve(): void
     {
         $this->update([
             'is_approved' => true,
             'approved_at' => now(),
         ]);
-        $this->product->updateRating();
     }
 
     public function reject(): void
@@ -67,6 +100,5 @@ class ProductReview extends Model
             'is_approved' => false,
             'approved_at' => null,
         ]);
-        $this->product->updateRating();
     }
 }

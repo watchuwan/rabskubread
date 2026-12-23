@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Login Pelanggan
+|Pengguna|
+start
+:Membuka halaman Masuk;
+repeat
+  :Mengisi email & password
+  (opsional "Ingat saya");
+  :Klik "Masuk";
+  |Sistem|
+  if (Lebih dari 5 percobaan
+  per menit untuk email + IP?) then (ya)
+    :Tampilkan "Terlalu banyak percobaan,
+    coba lagi dalam N detik";
+  else (tidak)
+    if (Email & password cocok
+    dan akun aktif?) then (ya)
+      :Reset hitungan percobaan;
+    else (tidak)
+      :Tambah hitungan percobaan;
+      :Tampilkan pesan umum
+      "Email atau password salah"
+      (akun nonaktif tidak dibedakan);
+    endif
+  endif
+  |Pengguna|
+repeat while (Berhasil masuk?) is (tidak) not (ya)
+|Sistem|
+:Regenerasi sesi & catat last_login_at;
+if (Email sudah diverifikasi?) then (ya)
+  :Arahkan ke halaman tujuan / Beranda;
+else (tidak)
+  :Arahkan ke halaman "Verifikasi Email";
+endif
+stop
+@enduml

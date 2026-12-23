@@ -13,22 +13,13 @@ class CustomerGrowthChart extends ChartWidget
 
     protected function getData(): array
     {
-        $months = collect(range(0, 11))
-            ->map(function ($month) {
-                return now()->subMonths($month)->format("M Y");
-            })
-            ->reverse();
+        // Oldest month first; values() so Chart.js receives plain lists.
+        $months = collect(range(11, 0))->map(fn (int $ago) => now()->startOfMonth()->subMonthsNoOverflow($ago));
 
-        $data = collect(range(0, 11))
-            ->map(function ($month) {
-                return Customer::whereMonth(
-                    "created_at",
-                    now()->subMonths($month)->month,
-                )
-                    ->whereYear("created_at", now()->subMonths($month)->year)
-                    ->count();
-            })
-            ->reverse();
+        $data = $months->map(fn ($start) => Customer::whereBetween(
+            "created_at",
+            [$start, $start->copy()->endOfMonth()],
+        )->count())->values();
 
         return [
             "datasets" => [
@@ -39,7 +30,7 @@ class CustomerGrowthChart extends ChartWidget
                     "backgroundColor" => "rgba(59, 130, 246, 0.1)",
                 ],
             ],
-            "labels" => $months->toArray(),
+            "labels" => $months->map(fn ($start) => $start->format("M Y"))->values()->toArray(),
         ];
     }
 

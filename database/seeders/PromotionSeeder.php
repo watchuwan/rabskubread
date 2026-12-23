@@ -2,95 +2,84 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\PromotionItem;
 use Illuminate\Database\Seeder;
 
+/**
+ * Promo bundle & paket. Idempoten (kunci: slug); promo yang sudah ada tidak ditimpa
+ * agar perubahan dari admin tetap aman.
+ */
 class PromotionSeeder extends Seeder
 {
     public function run(): void
     {
-        // Bundle: beli 10 Donat Coklat = Rp 100.000 (hemat Rp 20.000)
-        $donat = Product::where('name', 'Donat Coklat')->first()
-            ?? Product::whereHas('category', fn ($q) => $q->where('name', 'Donat'))->first();
+        $from = now()->subMonths(4)->startOfMonth();
 
-        if ($donat) {
-            $bundle = Promotion::updateOrCreate(
-                ['slug' => 'bundle-donat-coklat-10pcs'],
-                [
-                    'name'         => 'Bundle Donat Coklat 10 Pcs',
-                    'description'  => 'Beli 10 Donat Coklat hanya Rp 100.000, hemat Rp 20.000!',
-                    'type'         => 'bundle',
-                    'price'        => 100000,
-                    'min_quantity' => 10,
-                    'valid_from'   => now(),
-                    'valid_until'  => now()->addMonths(3),
-                    'is_active'    => true,
-                ]
+        $promotions = [
+            [
+                'slug' => 'bundle-donat-gula-halus-6',
+                'name' => 'Bundle Donat Gula Halus 6 Pcs',
+                'description' => 'Beli 6 Donat Gula Halus cukup Rp 36.000 (hemat Rp 6.000).',
+                'type' => 'bundle', 'price' => 36000, 'min_quantity' => 6,
+                'valid_from' => $from, 'valid_until' => now()->addMonths(3),
+                'items' => [['sku' => 'DN-GLH-015', 'qty' => 6]],
+            ],
+            [
+                'slug' => 'bundle-croissant-butter-4',
+                'name' => 'Bundle Croissant Butter 4 Pcs',
+                'description' => 'Empat Croissant Butter hanya Rp 80.000.',
+                'type' => 'bundle', 'price' => 80000, 'min_quantity' => 4,
+                'valid_from' => $from, 'valid_until' => now()->addMonths(2),
+                'items' => [['sku' => 'CR-BTR-010', 'qty' => 4]],
+            ],
+            [
+                'slug' => 'paket-hantaran-lebaran',
+                'name' => 'Paket Hantaran Kue Kering',
+                'description' => 'Nastar, Kastengel, dan Putri Salju dalam satu paket hantaran.',
+                'type' => 'package', 'price' => 330000, 'min_quantity' => 1,
+                'valid_from' => $from, 'valid_until' => now()->addMonths(6),
+                'items' => [
+                    ['sku' => 'KK-NST-018', 'qty' => 1],
+                    ['sku' => 'KK-KST-019', 'qty' => 1],
+                    ['sku' => 'KK-PSJ-020', 'qty' => 1],
+                ],
+            ],
+            [
+                'slug' => 'paket-sarapan-kantor',
+                'name' => 'Paket Sarapan Kantor',
+                'description' => '10 Croissant Butter, 10 Roti Abon Sapi, dan 2 Roti Tawar Jepang untuk rapat pagi.',
+                'type' => 'package', 'price' => 380000, 'min_quantity' => 1,
+                'valid_from' => $from, 'valid_until' => now()->addMonths(6),
+                'items' => [
+                    ['sku' => 'CR-BTR-010', 'qty' => 10],
+                    ['sku' => 'RM-ABN-006', 'qty' => 10],
+                    ['sku' => 'RT-SHK-003', 'qty' => 2],
+                ],
+            ],
+        ];
+
+        foreach ($promotions as $data) {
+            $items = $data['items'];
+            unset($data['items']);
+
+            $promotion = Promotion::firstOrCreate(
+                ['slug' => $data['slug']],
+                array_merge($data, ['is_active' => true])
             );
 
-            PromotionItem::updateOrCreate(
-                ['promotion_id' => $bundle->id, 'product_id' => $donat->id],
-                ['quantity' => 10]
-            );
-        }
+            foreach ($items as $item) {
+                $product = Product::where('sku', $item['sku'])->first();
+                if (! $product) {
+                    throw new \RuntimeException("Produk {$item['sku']} untuk promo {$data['slug']} tidak ditemukan");
+                }
 
-        // Package: Meeting Package — Croissant Butter ×10 + Cookies Almond ×20 + Baguette Original ×2
-        $croissant = Product::where('name', 'Croissant Butter')->first();
-        $cookies   = Product::where('name', 'Cookies Almond')->first();
-        $baguette  = Product::where('name', 'Baguette Original')->first();
-
-        if ($croissant && $cookies && $baguette) {
-            $package = Promotion::updateOrCreate(
-                ['slug' => 'meeting-package'],
-                [
-                    'name'         => 'Meeting Package',
-                    'description'  => 'Paket lengkap untuk rapat: Croissant, Cookies, dan Baguette dengan harga spesial.',
-                    'type'         => 'package',
-                    'price'        => 450000,
-                    'min_quantity' => 1,
-                    'valid_from'   => now(),
-                    'valid_until'  => now()->addMonths(6),
-                    'is_active'    => true,
-                ]
-            );
-
-            foreach ([
-                [$croissant->id, 10],
-                [$cookies->id,   20],
-                [$baguette->id,   2],
-            ] as [$productId, $qty]) {
                 PromotionItem::updateOrCreate(
-                    ['promotion_id' => $package->id, 'product_id' => $productId],
-                    ['quantity' => $qty]
+                    ['promotion_id' => $promotion->id, 'product_id' => $product->id],
+                    ['quantity' => $item['qty']]
                 );
             }
-        }
-
-        // Bundle: beli 5 Cupcake Vanilla = Rp 60.000
-        $cupcake = Product::where('name', 'Cupcake Vanilla')->first();
-
-        if ($cupcake) {
-            $bundleCupcake = Promotion::updateOrCreate(
-                ['slug' => 'bundle-cupcake-vanilla-5pcs'],
-                [
-                    'name'         => 'Bundle Cupcake Vanilla 5 Pcs',
-                    'description'  => 'Beli 5 Cupcake Vanilla hanya Rp 60.000!',
-                    'type'         => 'bundle',
-                    'price'        => 60000,
-                    'min_quantity' => 5,
-                    'valid_from'   => now(),
-                    'valid_until'  => now()->addMonths(3),
-                    'is_active'    => true,
-                ]
-            );
-
-            PromotionItem::updateOrCreate(
-                ['promotion_id' => $bundleCupcake->id, 'product_id' => $cupcake->id],
-                ['quantity' => 5]
-            );
         }
     }
 }

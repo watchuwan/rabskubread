@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Filament\Models\Contracts\FilamentUser;
+use Illuminate\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Filament\Panel;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,9 +15,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class Customer extends Authenticatable implements FilamentUser
+class Customer extends Authenticatable implements FilamentUser, MustVerifyEmailContract
 {
-    use HasFactory, Notifiable, SoftDeletes, CanResetPassword;
+    use HasFactory, Notifiable, SoftDeletes, CanResetPassword, MustVerifyEmail;
 
     protected $guard = 'customer';
 
@@ -52,9 +54,28 @@ class Customer extends Authenticatable implements FilamentUser
         
         static::creating(function ($customer) {
             if (!$customer->referral_code) {
-                $customer->referral_code = strtoupper(substr(md5(uniqid()), 0, 8));
+                $customer->referral_code = static::generateReferralCode();
             }
         });
+    }
+
+    public static function generateReferralCode(): string
+    {
+        do {
+            $code = strtoupper(\Illuminate\Support\Str::random(8));
+        } while (static::withTrashed()->where('referral_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Legacy customers created before the referral feature have no code yet. */
+    public function ensureReferralCode(): string
+    {
+        if (! $this->referral_code) {
+            $this->forceFill(['referral_code' => static::generateReferralCode()])->save();
+        }
+
+        return $this->referral_code;
     }
 
     public function canAccessPanel(Panel $panel): bool
@@ -70,6 +91,11 @@ class Customer extends Authenticatable implements FilamentUser
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new \App\Notifications\CustomerResetPasswordNotification($token));
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new \App\Notifications\CustomerVerifyEmailNotification());
     }
 
     // Relations

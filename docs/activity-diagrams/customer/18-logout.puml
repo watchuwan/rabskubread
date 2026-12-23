@@ -1,0 +1,21 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Logout
+|Pengguna|
+start
+:Klik "Keluar";
+|Sistem|
+:Logout guard customer;
+:Invalidasi sesi & regenerasi token CSRF;
+:Arahkan ke Beranda;
+|Pengguna|
+:Melihat Beranda sebagai tamu;
+stop
+@enduml

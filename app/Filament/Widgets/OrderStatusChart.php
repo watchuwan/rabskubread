@@ -17,40 +17,39 @@ class OrderStatusChart extends ChartWidget
         return __('filament.charts.order_status_heading');
     }
 
+    /** status => [fill, border] */
+    private const COLORS = [
+        'pending' => ['rgba(245, 158, 11, 0.8)', 'rgba(245, 158, 11, 1)'],     // amber
+        'processing' => ['rgba(59, 130, 246, 0.8)', 'rgba(59, 130, 246, 1)'],  // blue
+        'shipped' => ['rgba(139, 92, 246, 0.8)', 'rgba(139, 92, 246, 1)'],     // purple
+        'completed' => ['rgba(16, 185, 129, 0.8)', 'rgba(16, 185, 129, 1)'],   // green
+        'cancelled' => ['rgba(239, 68, 68, 0.8)', 'rgba(239, 68, 68, 1)'],     // red
+        'refunded' => ['rgba(107, 114, 128, 0.8)', 'rgba(107, 114, 128, 1)'],  // gray
+    ];
+
     protected function getData(): array
     {
-        $statuses = Order::select('status', DB::raw('COUNT(*) as count'))
+        $counts = Order::select('status', DB::raw('COUNT(*) as count'))
             ->groupBy('status')
-            ->get();
+            ->pluck('count', 'status');
 
-        $statusLabels = [
-            'pending' => __('filament.order_status.pending'),
-            'processing' => __('filament.order_status.processing'),
-            'completed' => __('filament.order_status.completed'),
-            'cancelled' => __('filament.order_status.cancelled'),
-        ];
+        // Fixed order, only statuses that actually have orders.
+        $statuses = array_values(array_filter(
+            array_keys(self::COLORS),
+            fn (string $status) => ($counts[$status] ?? 0) > 0,
+        ));
 
         return [
             'datasets' => [
                 [
-                    'label' => 'Jumlah Pesanan',
-                    'data' => $statuses->pluck('count')->toArray(),
-                    'backgroundColor' => [
-                        'rgba(245, 158, 11, 0.8)',  // Yellow - pending
-                        'rgba(59, 130, 246, 0.8)',  // Blue - processing
-                        'rgba(16, 185, 129, 0.8)',  // Green - completed
-                        'rgba(239, 68, 68, 0.8)',   // Red - cancelled
-                    ],
-                    'borderColor' => [
-                        'rgba(245, 158, 11, 1)',
-                        'rgba(59, 130, 246, 1)',
-                        'rgba(16, 185, 129, 1)',
-                        'rgba(239, 68, 68, 1)',
-                    ],
+                    'label' => __('filament.charts.orders_count'),
+                    'data' => array_map(fn ($status) => (int) $counts[$status], $statuses),
+                    'backgroundColor' => array_map(fn ($status) => self::COLORS[$status][0], $statuses),
+                    'borderColor' => array_map(fn ($status) => self::COLORS[$status][1], $statuses),
                     'borderWidth' => 1,
                 ],
             ],
-            'labels' => $statuses->pluck('status')->map(fn($status) => $statusLabels[$status] ?? $status)->toArray(),
+            'labels' => array_map(fn ($status) => __("filament.order_status.{$status}"), $statuses),
         ];
     }
 

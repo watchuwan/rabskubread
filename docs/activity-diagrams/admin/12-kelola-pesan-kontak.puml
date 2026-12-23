@@ -1,0 +1,39 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Pesan Kontak
+|Admin|
+start
+:Membuka menu "Pesan Kontak";
+|Sistem|
+:Tampilkan pesan (filter status:
+belum dibaca, dibaca, dibalas);
+|Admin|
+:Membuka sebuah pesan;
+|Sistem|
+if (Status belum dibaca?) then (ya)
+  :Tandai sebagai dibaca;
+else (tidak)
+endif
+:Tampilkan pesan (data pengirim hanya baca);
+|Admin|
+if (Perlu membalas?) then (ya)
+  :Menulis balasan & klik "Simpan";
+  |Sistem|
+  :Simpan balasan, status "dibalas"
+  & waktu dibalas;
+  |Email|
+  :Kirim balasan ke email pengirim;
+else (tidak)
+  |Admin|
+  :Menutup pesan;
+endif
+|Admin|
+stop
+@enduml

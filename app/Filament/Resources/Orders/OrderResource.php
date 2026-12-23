@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Orders;
 
 use App\Enums\NavigationGroup;
-use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\RelationManagers\ItemsRelationManager;
@@ -37,6 +36,12 @@ class OrderResource extends Resource
         return __('resources.order.plural');
     }
 
+    /** Orders are created by the storefront checkout only. */
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return OrderForm::configure($schema);
@@ -58,7 +63,6 @@ class OrderResource extends Resource
     {
         return [
             'index' => ListOrders::route('/'),
-            'create' => CreateOrder::route('/create'),
             'edit' => EditOrder::route('/{record}/edit'),
         ];
     }
@@ -69,5 +73,12 @@ class OrderResource extends Resource
             ->with(['customer', 'address', 'shippingMethod', 'payment', 'voucher'])
             ->withCount('items')
             ->latest();
+    }
+
+    public static function getRecordRouteBindingEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        // Allow opening soft-deleted records (e.g. to restore them from the edit page).
+        return parent::getRecordRouteBindingEloquentQuery()
+            ->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]);
     }
 }

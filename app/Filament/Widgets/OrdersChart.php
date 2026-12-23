@@ -2,12 +2,16 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Widgets\Support\Revenue;
 use App\Models\Order;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class OrdersChart extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?int $sort = 4;
 
     protected int | string | array $columnSpan = 'full';
@@ -19,25 +23,17 @@ class OrdersChart extends ChartWidget
 
     protected function getData(): array
     {
-        $orders = Order::select([
-                DB::raw('DATE(created_at) as date'),
-                DB::raw('COUNT(*) as count'),
-                DB::raw('SUM(total_amount) as revenue'),
-            ])
-            ->where('created_at', '>=', now()->subDays(7))
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
+        // Order count by creation date; revenue by payment date (paid orders only).
+        $counts = Revenue::dailySeries(Order::query(), 'created_at');
+        $revenues = Revenue::dailySeries(Revenue::paidOrders(), 'paid_at', 7, 'total_amount');
 
-        $dates = $orders->pluck('date')->map(fn($date) => \Carbon\Carbon::parse($date)->format('d M'))->toArray();
-        $counts = $orders->pluck('count')->toArray();
-        $revenues = $orders->pluck('revenue')->toArray();
+        $dates = array_map(fn (string $date) => Carbon::parse($date)->format('d M'), array_keys($counts));
 
         return [
             'datasets' => [
                 [
                     'label' => __('filament.charts.orders_count'),
-                    'data' => $counts,
+                    'data' => array_values($counts),
                     'backgroundColor' => 'rgba(249, 115, 22, 0.2)',
                     'borderColor' => 'rgba(249, 115, 22, 1)',
                     'borderWidth' => 2,
@@ -46,7 +42,7 @@ class OrdersChart extends ChartWidget
                 ],
                 [
                     'label' => __('filament.charts.revenue'),
-                    'data' => array_map(fn($rev) => round($rev / 1000, 0), $revenues),
+                    'data' => array_map(fn ($rev) => round($rev / 1000, 0), array_values($revenues)),
                     'backgroundColor' => 'rgba(16, 185, 129, 0.2)',
                     'borderColor' => 'rgba(16, 185, 129, 1)',
                     'borderWidth' => 2,

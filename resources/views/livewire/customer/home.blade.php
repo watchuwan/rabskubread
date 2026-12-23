@@ -48,7 +48,7 @@
                         </div>
                         <div class="w-px h-10 bg-neutral-200"></div>
                         <div class="text-center lg:text-left">
-                            <p class="font-display text-2xl font-bold text-neutral-900">{{ number_format($stats['rating'], 1) }}★</p>
+                            <p class="font-display text-2xl font-bold text-neutral-900">{{ $stats['reviews'] > 0 ? number_format($stats['rating'], 1) . '★' : '-' }}</p>
                             <p class="text-xs text-neutral-500 mt-0.5">Rating Rata-rata</p>
                         </div>
                     </div>
@@ -76,7 +76,7 @@
                                     @for($i = 0; $i < 5; $i++)
                                         <svg class="w-4 h-4 text-amber-200 fill-amber-200" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                     @endfor
-                                    <span class="text-white/80 text-xs ml-1">{{ number_format($stats['rating'], 1) }} dari {{ number_format($stats['customers']) }}+ ulasan</span>
+                                    <span class="text-white/80 text-xs ml-1">{{ $stats['reviews'] > 0 ? number_format($stats['rating'], 1) . ' dari ' . number_format($stats['reviews'], 0, ',', '.') . ' ulasan' : 'Belum ada ulasan' }}</span>
                                 </div>
                             </div>
 
@@ -128,7 +128,7 @@
                                 </div>
                                 <div>
                                     <p class="text-xs font-bold text-neutral-900">Top Rated</p>
-                                    <p class="text-xs text-neutral-500">{{ number_format($stats['rating'], 1) }}/5.0</p>
+                                    <p class="text-xs text-neutral-500">{{ $stats['reviews'] > 0 ? number_format($stats['rating'], 1) . '/5.0' : 'Belum ada ulasan' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -231,11 +231,12 @@
                                         @endif
                                     </div>
                                 </a>
-                                @auth('customer')
-                                    <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                <div class="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                                    @auth('customer')
                                         <livewire:customer.wishlist.wishlist-button :product-id="$product->id" :key="'fp-wish-'.$product->id" />
-                                    </div>
-                                @endauth
+                                    @endauth
+                                    <livewire:customer.comparison.comparison-button :product-id="$product->id" :key="'fp-cmp-'.$product->id" />
+                                </div>
                             </div>
                             <div class="p-4">
                                 <p class="text-xs text-amber-600 font-medium mb-1">{{ $product->category->name ?? '' }}</p>
@@ -291,11 +292,12 @@
                                             <div class="w-full h-full flex items-center justify-center text-5xl">🥐</div>
                                         @endif
                                     </a>
-                                    @auth('customer')
-                                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                    <div class="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                                        @auth('customer')
                                             <livewire:customer.wishlist.wishlist-button :product-id="$product->id" :key="'np-wish-'.$product->id" />
-                                        </div>
-                                    @endauth
+                                        @endauth
+                                        <livewire:customer.comparison.comparison-button :product-id="$product->id" :key="'np-cmp-'.$product->id" />
+                                    </div>
                                 </div>
                                 <div class="p-4">
                                     <a href="{{ route('products.show', $product->slug) }}" wire:navigate>
@@ -408,7 +410,7 @@
                         'min_quantity' => $promo->min_quantity,
                         'valid_until'  => $promo->valid_until?->format('d M Y'),
                         'items'        => $promo->items->map(fn($i) => [
-                            'name' => $i->product->name,
+                            'name' => $i->product?->name,
                             'qty'  => $i->quantity,
                         ])->values()->toArray(),
                     ]) }}; open = true"

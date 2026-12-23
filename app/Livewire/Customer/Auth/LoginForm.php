@@ -2,9 +2,7 @@
 
 namespace App\Livewire\Customer\Auth;
 
-use App\Models\Customer;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -12,10 +10,14 @@ use Livewire\Component;
 #[Layout('layouts.customer')]
 class LoginForm extends Component
 {
+    public const MAX_ATTEMPTS = 5;
+
+    public const DECAY_SECONDS = 60;
+
     #[Validate('required|email')]
     public string $email = '';
 
-    #[Validate('required|min:6')]
+    #[Validate('required')]
     public string $password = '';
 
     public bool $remember = false;
@@ -27,31 +29,45 @@ class LoginForm extends Component
         }
     }
 
+    protected function throttleKey(): string
+    {
+        return strtolower(trim($this->email)) . '|' . request()->ip();
+    }
+
     public function login(): void
     {
         $this->validate();
 
-        if (auth()->guard('customer')->attempt([
-            'email' => $this->email,
-            'password' => $this->password,
-        ], $this->remember)) {
-            session()->regenerate();
+        $key = $this->throttleKey();
 
-            $customer = auth()->guard('customer')->user();
-            
-            if (!$customer->is_active) {
-                auth()->guard('customer')->logout();
-                $this->addError('email', __('Akun Anda tidak aktif. Silakan hubungi dukungan.'));
-                return;
-            }
+        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($key);
+            $this->addError('email', "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.");
 
-            $customer->update(['last_login_at' => now()]);
-
-            $this->redirectIntended(route('home'), navigate: true);
             return;
         }
 
-        $this->addError('email', __('Email atau password salah.'));
+        // is_active is part of the credentials so an inactive account gets the same
+        // generic error as a wrong password (no hint about password correctness).
+        $ok = auth()->guard('customer')->attempt([
+            'email' => $this->email,
+            'password' => $this->password,
+            'is_active' => true,
+        ], $this->remember);
+
+        if (! $ok) {
+            RateLimiter::hit($key, self::DECAY_SECONDS);
+            $this->addError('email', 'Email atau password salah, atau akun tidak aktif.');
+
+            return;
+        }
+
+        RateLimiter::clear($key);
+        session()->regenerate();
+
+        auth()->guard('customer')->user()->update(['last_login_at' => now()]);
+
+        $this->redirectIntended(route('home'), navigate: true);
     }
 
     public function render(): \Illuminate\View\View

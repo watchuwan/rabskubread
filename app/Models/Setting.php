@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Testing\Concerns\InteractsWithViews;
 use Illuminate\Support\Facades\Cache;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -56,6 +55,10 @@ class Setting extends Model implements HasMedia
     {
         static::saved(function ($s) {
             Cache::forget("setting:{$s->key}");
+            // Key renamed: the old key must not keep serving a stale value.
+            if ($s->wasChanged("key") && filled($s->getOriginal("key"))) {
+                Cache::forget("setting:{$s->getOriginal("key")}");
+            }
             Cache::forget("app_settings");
         });
         static::deleted(function ($s) {

@@ -67,8 +67,10 @@ return [
     'order_status' => [
         'pending' => 'Menunggu',
         'processing' => 'Diproses',
+        'shipped' => 'Dikirim',
         'completed' => 'Selesai',
         'cancelled' => 'Dibatalkan',
+        'refunded' => 'Dikembalikan',
     ],
 
     // Product
@@ -111,10 +113,15 @@ return [
         'active_helper' => 'Tampilkan kategori ini di toko',
         'sort_order' => 'Urutan',
         'products' => 'Produk',
+        'has_products' => 'Kategori masih memiliki produk',
+        'has_products_body' => 'Pindahkan atau hapus permanen produk pada kategori berikut terlebih dahulu: :names',
     ],
 
     // Order
     'order' => [
+        'status_transition_helper' => 'Hanya status berikutnya yang valid yang dapat dipilih.',
+        'pricing_readonly_helper' => 'Harga dihitung saat checkout dan tidak dapat diubah.',
+        'transition_failed' => 'Status pesanan tidak dapat diubah',
         'order_number' => 'Nomor Pesanan',
         'customer' => 'Pelanggan',
         'status' => 'Status',
@@ -174,6 +181,7 @@ return [
 
     // User
     'user' => [
+        'self_protected_helper' => 'Anda tidak dapat menonaktifkan akun atau mengubah peran Anda sendiri.',
         'name' => 'Nama',
         'email' => 'Email',
         'role' => 'Peran',
@@ -238,7 +246,7 @@ return [
         'value_fixed_helper' => 'Masukkan jumlah diskon tetap',
         'min_order_amount_helper' => 'Jumlah pesanan minimum yang diperlukan untuk menggunakan voucher ini',
         'max_discount_helper' => 'Jumlah diskon maksimum (kosongkan untuk tanpa batas)',
-        'usage_limit_helper' => 'Total kali voucher ini dapat digunakan (kosongkan untuk tanpa batas)',
+        'usage_limit_helper' => 'Total kali voucher ini dapat digunakan (kosongkan atau isi 0 untuk tanpa batas)',
         'active_helper' => 'Aktifkan/nonaktifkan voucher ini',
         'status_valid' => 'Valid',
         'status_expired' => 'Kedaluwarsa',
@@ -254,6 +262,7 @@ return [
 
     // Payment
     'payment' => [
+        'readonly_helper' => 'Status pembayaran diperbarui otomatis oleh Midtrans dan alur status pesanan.',
         'order' => 'Pesanan',
         'method' => 'Metode Pembayaran',
         'amount' => 'Jumlah',

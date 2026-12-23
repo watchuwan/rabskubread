@@ -1,0 +1,53 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Pelanggan
+|Admin|
+start
+:Membuka menu "Pelanggan";
+|Sistem|
+:Tampilkan tabel pelanggan;
+|Admin|
+:Mencari nama / email / telepon atau memfilter
+status aktif, email terverifikasi, gender, terhapus;
+|Sistem|
+:Tampilkan hasil sesuai filter;
+|Admin|
+if (Aksi?) then (Tambah / Ubah)
+  :Mengisi data pelanggan;
+  |Sistem|
+  if (Email unik & data valid?) then (ya)
+    if (Email diubah?) then (ya)
+      :Kosongkan status verifikasi email;
+    else (tidak)
+    endif
+    :Simpan data;
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+elseif () then (Lihat relasi)
+  |Admin|
+  :Membuka tab alamat & pesanan;
+  |Sistem|
+  :Tampilkan alamat (ubah / tambah)
+  & pesanan (hanya baca);
+elseif () then (Nonaktifkan)
+  |Admin|
+  :Matikan status aktif;
+  |Sistem|
+  :Pelanggan tidak bisa login;
+else (Hapus / Pulihkan)
+  |Admin|
+  :Hapus atau pulihkan dari filter terhapus;
+  |Sistem|
+  :Soft delete / restore pelanggan;
+endif
+|Admin|
+stop
+@enduml

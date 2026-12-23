@@ -3,9 +3,8 @@
 namespace App\Filament\Resources\Payments;
 
 use App\Enums\NavigationGroup;
-use App\Filament\Resources\Payments\Pages\CreatePayment;
-use App\Filament\Resources\Payments\Pages\EditPayment;
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Resources\Payments\Pages\ViewPayment;
 use App\Filament\Resources\Payments\Schemas\PaymentForm;
 use App\Filament\Resources\Payments\Tables\PaymentsTable;
 use App\Models\Payment;
@@ -36,6 +35,11 @@ class PaymentResource extends Resource
         return __("resources.payment.plural");
     }
 
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return PaymentForm::configure($schema);
@@ -57,8 +61,7 @@ class PaymentResource extends Resource
     {
         return [
             "index" => ListPayments::route("/"),
-            "create" => CreatePayment::route("/create"),
-            "edit" => EditPayment::route("/{record}/edit"),
+            "view" => ViewPayment::route("/{record}"),
         ];
     }
 }

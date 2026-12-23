@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\OrderService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,15 @@ class Order extends Model
     const STATUS_CANCELLED = "cancelled";
     const STATUS_REFUNDED = "refunded";
 
+    const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_PROCESSING,
+        self::STATUS_SHIPPED,
+        self::STATUS_COMPLETED,
+        self::STATUS_CANCELLED,
+        self::STATUS_REFUNDED,
+    ];
+
     protected $fillable = [
         "customer_id",
         "address_id",
@@ -31,7 +41,9 @@ class Order extends Model
         "subtotal",
         "shipping_cost",
         "voucher_discount",
+        "tax_amount",
         "total_amount",
+        "shipping_address",
         "paid_at",
         "shipped_at",
         "completed_at",
@@ -42,16 +54,39 @@ class Order extends Model
         "subtotal" => "decimal:2",
         "shipping_cost" => "decimal:2",
         "voucher_discount" => "decimal:2",
+        "tax_amount" => "decimal:2",
         "total_amount" => "decimal:2",
+        "shipping_address" => "array",
         "paid_at" => "datetime",
         "shipped_at" => "datetime",
         "completed_at" => "datetime",
         "cancelled_at" => "datetime",
     ];
 
+    /**
+     * Catatan opsional untuk riwayat status berikutnya (diisi oleh transitionTo).
+     * Bukan atribut database.
+     */
+    public ?string $statusNote = null;
+
+    /**
+     * Only finished-without-sale orders may be (soft) deleted. Deleting an active order
+     * would skip transitionTo() and leave stock/voucher usage reserved forever.
+     */
+    public function isDeletable(): bool
+    {
+        return in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_REFUNDED], true);
+    }
+
     protected static function boot()
     {
         parent::boot();
+
+        static::deleting(function (Order $order) {
+            if (! $order->isForceDeleting() && ! $order->isDeletable()) {
+                return false;
+            }
+        });
 
         static::creating(function ($order) {
             if (!$order->order_number) {
@@ -61,7 +96,7 @@ class Order extends Model
 
         static::updating(function ($order) {
             if ($order->isDirty("status")) {
-                OrderStatusHistory::record($order, $order->status);
+                OrderStatusHistory::record($order, $order->status, $order->statusNote);
 
                 // Auto-earn loyalty points when order completed
                 if (
@@ -173,11 +208,88 @@ class Order extends Model
         return $this->status === self::STATUS_CANCELLED;
     }
 
+    /**
+     * Hanya pesanan yang belum dibayar (pending) yang dapat dibatalkan pelanggan.
+     */
     public function canBeCancelled(): bool
     {
-        return in_array($this->status, [
-            self::STATUS_PENDING,
-            self::STATUS_PROCESSING,
-        ]);
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    /**
+     * Peta status => status tujuan yang diizinkan.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function allowedTransitions(): array
+    {
+        return OrderService::allowedTransitions();
+    }
+
+    public function canTransitionTo(string $status): bool
+    {
+        return OrderService::canTransition((string) $this->status, $status);
+    }
+
+    /**
+     * Ubah status pesanan secara aman (transaksi + lock), termasuk efek samping:
+     * timestamp, pengembalian stok & voucher, sinkronisasi status pembayaran.
+     * No-op bila status sudah sama.
+     *
+     * @param  array{payment_status?: string, notes?: string}  $meta
+     *
+     * @throws \DomainException bila transisi tidak diizinkan
+     */
+    public function transitionTo(string $status, array $meta = []): void
+    {
+        app(OrderService::class)->transition($this, $status, $meta);
+    }
+
+    /**
+     * Alamat pengiriman untuk ditampilkan: snapshot saat checkout, fallback ke relasi alamat.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function shippingAddressData(): ?array
+    {
+        if (! empty($this->shipping_address)) {
+            return $this->shipping_address;
+        }
+
+        $address = $this->address;
+
+        if (! $address) {
+            return null;
+        }
+
+        return [
+            'label' => $address->label,
+            'recipient_name' => $this->customer?->name,
+            'phone' => $address->phone,
+            'street_address' => $address->street_address,
+            'district' => $address->district,
+            'city' => $address->city,
+            'state' => $address->state,
+            'postal_code' => $address->postal_code,
+            'country' => $address->country ?? null,
+        ];
+    }
+
+    /**
+     * Diskon promosi = subtotal (harga normal) − jumlah subtotal item (harga setelah promo).
+     */
+    public function getPromotionDiscountAttribute(): float
+    {
+        $itemsTotal = (float) $this->items->sum('subtotal');
+
+        return max(0, round((float) $this->subtotal - $itemsTotal));
+    }
+
+    /**
+     * Diskon voucher saja (kolom voucher_discount menyimpan promo + voucher).
+     */
+    public function getVoucherOnlyDiscountAttribute(): float
+    {
+        return max(0, round((float) $this->voucher_discount - $this->promotion_discount));
     }
 }

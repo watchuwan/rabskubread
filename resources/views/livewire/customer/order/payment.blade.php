@@ -39,8 +39,17 @@
                         </button>
                     @else
                         <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-xl text-sm text-yellow-800">
-                            Token pembayaran tidak tersedia. Silakan hubungi dukungan atau coba lagi.
+                            Halaman pembayaran belum berhasil dimuat. Silakan coba lagi.
                         </div>
+                        <button
+                            type="button"
+                            wire:click="regenerateToken"
+                            wire:loading.attr="disabled"
+                            class="btn-primary w-full py-3 text-base mt-4 disabled:opacity-50"
+                        >
+                            <span wire:loading.remove wire:target="regenerateToken">Muat Ulang Pembayaran</span>
+                            <span wire:loading wire:target="regenerateToken">Memuat...</span>
+                        </button>
                         <a href="{{ route('orders.show', $order->id) }}" wire:navigate class="btn-secondary w-full text-center mt-4 block">
                             Kembali ke Detail Pesanan
                         </a>
@@ -62,11 +71,12 @@
                         @foreach($order->items as $item)
                             <div class="flex gap-3">
                                 <div class="w-12 h-12 bg-neutral-100 rounded-lg overflow-hidden flex-shrink-0">
-                                    <x-ui.product-image :src="$item->product->main_image" :alt="$item->product->name" fallback-size="text-xl" />
+                                    <x-ui.product-image :src="$item->product?->main_image" :alt="$item->product?->name ?? 'Produk'" fallback-size="text-xl" />
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-neutral-900 truncate">{{ $item->product->name }}</p>
-                                    <p class="text-xs text-neutral-500">{{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}</p>
+                                    <p class="text-sm font-medium text-neutral-900 truncate">{{ $item->product?->name ?? 'Produk tidak tersedia' }}</p>
+                                    @if($item->variant_name)<span class="block text-xs font-normal text-neutral-500" data-testid="item-variant">Varian: {{ $item->variant_name }}</span>@endif
+                                    <p class="text-xs text-neutral-500">{{ $item->quantity }} x Rp {{ number_format($item->price, 0, ',', '.') }}</p>
                                 </div>
                             </div>
                         @endforeach
@@ -77,9 +87,21 @@
                             <span>Subtotal</span>
                             <span>Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                         </div>
+                        @if($order->promotion_discount > 0)
+                            <div class="flex justify-between text-sm text-success">
+                                <span>Diskon Promosi</span>
+                                <span>- Rp {{ number_format($order->promotion_discount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
+                        @if($order->voucher_only_discount > 0)
+                            <div class="flex justify-between text-sm text-success">
+                                <span>Diskon Voucher</span>
+                                <span>- Rp {{ number_format($order->voucher_only_discount, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
                         <div class="flex justify-between text-sm text-neutral-600">
-                            <span>Pajak</span>
-                            <span>Rp {{ number_format($order->tax, 0, ',', '.') }}</span>
+                            <span>{{ $taxLabel }}</span>
+                            <span>Rp {{ number_format($order->tax_amount, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between text-sm text-neutral-600">
                             <span>Ongkir</span>
@@ -107,7 +129,7 @@
         <script src="{{ $snapUrl }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
         <script>
             document.getElementById('pay-button').addEventListener('click', function () {
-                window.snap.pay('{{ $snapToken }}', {
+                window.snap.pay(@js($snapToken), {
                     onSuccess: function (result) {
                         window.location.href = '{{ route('orders.show', $order->id) }}';
                     },

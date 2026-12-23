@@ -1,0 +1,37 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Login Admin
+|Admin|
+start
+:Membuka /admin/login;
+note right: Tidak ada menu registrasi; akun admin dibuat oleh super admin
+repeat
+  :Mengisi email & password;
+  :Klik "Masuk";
+  |Sistem|
+  if (Terlalu banyak percobaan?) then (ya)
+    :Tampilkan pesan batas percobaan;
+  elseif (Kredensial cocok?) then (tidak)
+    :Tampilkan error di kolom email
+    "Email atau password salah";
+  elseif (Akun aktif & punya akses panel?) then (tidak)
+    :Tampilkan error di kolom email
+    "Akun tidak aktif / tidak berwenang";
+  else (ya)
+    :Login berhasil;
+  endif
+  |Admin|
+repeat while (Berhasil masuk?) is (tidak) not (ya)
+|Sistem|
+:Catat last_login_at;
+:Arahkan ke Dashboard
+(menu sesuai izin role);
+stop
+@enduml

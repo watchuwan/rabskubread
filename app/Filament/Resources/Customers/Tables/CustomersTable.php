@@ -5,11 +5,14 @@ namespace App\Filament\Resources\Customers\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
 class CustomersTable
@@ -66,6 +69,7 @@ class CustomersTable
                 TernaryFilter::make('is_active')
                     ->label(__('filament.common.active')),
                 TernaryFilter::make('email_verified_at')
+                    ->nullable()
                     ->label(__('filament.customer.email_verified')),
                 SelectFilter::make('gender')
                     ->label(__('filament.customer.gender'))
@@ -74,15 +78,18 @@ class CustomersTable
                         'female' => __('filament.customer.gender_female'),
                         'other' => __('filament.customer.gender_other'),
                     ]),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EditAction::make()
                     ->label(__('filament.common.edit')),
+                RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->label(__('filament.common.delete')),
+                    RestoreBulkAction::make(),
                 ]),
             ]);
     }

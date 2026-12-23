@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Pengaturan Toko & Tema
+|Admin|
+start
+:Membuka menu "Pengaturan" atau "Tema";
+|Sistem|
+if (Role punya izin halaman ini?) then (tidak)
+  :Tampilkan 403;
+  stop
+else (ya)
+endif
+|Admin|
+if (Halaman?) then (Pengaturan toko)
+  :Mengubah nilai pengaturan
+  (grup umum, kontak, sosial, tema, dst.);
+  |Sistem|
+  if (Kunci unik & nilai valid?) then (ya)
+    :Simpan & hapus cache pengaturan
+    (termasuk cache kunci lama bila diganti);
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+else (Kustomisasi tema)
+  |Admin|
+  :Memilih warna & font;
+  |Sistem|
+  if (Warna format hex valid?) then (ya)
+    :Simpan ke grup "theme" & hapus cache;
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+endif
+:Tampilan toko memakai pengaturan baru;
+|Admin|
+stop
+@enduml

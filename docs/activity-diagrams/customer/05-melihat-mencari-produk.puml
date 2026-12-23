@@ -1,0 +1,53 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat, Mencari & Memfilter Produk
+|Pengguna|
+start
+:Membuka halaman Produk
+(atau link dengan filter di URL);
+|Sistem|
+:Baca filter dari URL
+(harga "20.000" dibaca sebagai 20000);
+:Tampilkan hanya produk aktif
+dari kategori aktif (12 per halaman);
+repeat
+  |Pengguna|
+  :Mengubah kata kunci, kategori, rentang harga,
+  chip harga, stok, promo atau urutan;
+  |Sistem|
+  :Rapikan kata kunci (hapus spasi di tepi,
+  karakter % dan _ dicari apa adanya);
+  :Normalisasi harga ke angka
+  (tukar jika min > max);
+  :Kembali ke halaman 1;
+  :Query produk sesuai semua filter;
+  if (Ada produk?) then (ya)
+    :Tampilkan grid produk, badge promo,
+    tombol Wishlist & Bandingkan, paginasi;
+    :Produk bervarian menampilkan "Pilih Varian"
+    (menuju detail) sebagai ganti tombol keranjang;
+  else (tidak)
+    :Tampilkan "Produk Tidak Ditemukan"
+    + tombol Reset Filter;
+  endif
+  :Perbarui URL hanya dengan filter yang aktif
+  (bisa dibagikan & tombol Back tetap bekerja);
+  |Pengguna|
+repeat while (Ubah filter lagi?) is (ya) not (tidak)
+if (Klik "Reset Filter"?) then (ya)
+  |Sistem|
+  :Kosongkan semua filter
+  (pilihan "Semua" kembali terpilih);
+  |Pengguna|
+else (tidak)
+endif
+:Klik produk yang diminati;
+stop
+@enduml

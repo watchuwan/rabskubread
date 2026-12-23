@@ -121,12 +121,17 @@
         </div>
 
         <!-- Map -->
-        @if($settings['contact_maps_embed'] ?? null)
+        @if($mapsEmbedUrl)
         <div class="mt-12 card overflow-hidden p-0">
             <div class="w-full h-96">
-                <div class="w-full h-full">
-                    {!! str_replace(['width="600"', 'height="450"'], ['width="100%"', 'height="100%"'], $settings['contact_maps_embed']) !!}
-                </div>
+                <iframe
+                    src="{{ $mapsEmbedUrl }}"
+                    class="w-full h-full border-0"
+                    allowfullscreen
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    title="Lokasi toko di Google Maps"
+                ></iframe>
             </div>
         </div>
         @endif

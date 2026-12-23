@@ -1,0 +1,69 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Pembayaran (Midtrans)
+|Pengguna|
+start
+:Membuka halaman Pembayaran pesanan;
+|Sistem|
+if (Pesanan & pembayaran berstatus pending?) then (tidak)
+  :Tampilkan status saja (tanpa tombol bayar);
+  stop
+else (ya)
+endif
+if (Snap token kosong?) then (ya)
+  :Minta Snap token baru
+  (nominal = jumlah item, ongkir, diskon, PPN);
+else (tidak)
+endif
+|Pengguna|
+:Klik "Bayar Sekarang";
+|Midtrans|
+:Tampilkan popup Snap;
+|Pengguna|
+:Memilih metode & menyelesaikan pembayaran;
+|Midtrans|
+:Kirim notifikasi (webhook) ke sistem;
+|Sistem|
+if (Signature valid?) then (tidak)
+  :Balas 403;
+  stop
+elseif (Pembayaran ditemukan?) then (tidak)
+  :Balas 404;
+  stop
+elseif (gross_amount = nominal pembayaran?) then (tidak)
+  :Balas 400 & catat log;
+  stop
+else (ya)
+endif
+if (Status transaksi?) then (settlement / capture)
+  :Status sukses diterima;
+  if (Pesanan masih pending?) then (ya)
+    :Ubah pesanan ke "Diproses"
+    & pembayaran sukses;
+  else (tidak)
+    :Catat untuk ditinjau (mis. pesanan sudah batal);
+  endif
+elseif () then (expire / cancel / deny)
+  :Status gagal diterima;
+  :Batalkan pesanan pending,
+  kembalikan stok & kuota voucher;
+else (refund)
+  :Status refund diterima;
+  :Ubah ke "Dikembalikan";
+  if (Barang belum dikirim?) then (ya)
+    :Kembalikan stok & voucher;
+  else (tidak)
+  endif
+endif
+:Balas 200;
+|Pengguna|
+:Melihat status terbaru di halaman pesanan;
+stop
+@enduml

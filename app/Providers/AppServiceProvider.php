@@ -7,12 +7,10 @@ use App\Models\Product;
 use App\Models\Customer;
 use App\Models\User;
 use App\Http\Middleware\CustomerActivity;
+use App\Http\Middleware\SetLocale\SetLocale;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
-use Illuminate\Support\Facades\Schema;
-use App\Models\Setting;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,16 +27,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Share settings to all views
-    if (Schema::hasTable('settings')) {
-        View::share('settings', Setting::all()->pluck('value', 'key'));
-    } else {
-        View::share('settings', collect()); // fallback biar nggak error di view
-    }
+        // `settings` is shared with every view (cached) by ViewServiceProvider.
 
-        // Add persistent middleware for Livewire
+        // Re-apply these on Livewire update requests (they only run when the
+        // original page route had them), so e.g. validation messages keep the
+        // session locale instead of falling back to English.
         Livewire::addPersistentMiddleware([
             CustomerActivity::class,
+            SetLocale::class,
         ]);
 
         // Define Gates for Order

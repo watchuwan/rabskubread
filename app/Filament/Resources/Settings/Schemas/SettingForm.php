@@ -32,6 +32,7 @@ class SettingForm
                     "contact" => "Contact",
                     "social" => "Social",
                     "seo" => "SEO",
+                    "theme" => "Theme",
                 ])
                 ->required(),
 

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -16,6 +18,50 @@ use Spatie\Sluggable\SlugOptions;
 class Product extends Model implements HasMedia
 {
     use HasFactory, HasSlug, InteractsWithMedia, SoftDeletes;
+
+    /**
+     * Perubahan stok lewat simpan model (mis. form admin) dicatat sebagai
+     * penyesuaian, agar riwayat stok selalu seimbang dengan stok produk.
+     * Penjualan/pengembalian memakai decrementStock/incrementStock (query
+     * atomik) yang mencatat sendiri, sehingga tidak tercatat dua kali.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Product $product): void {
+            if ((int) $product->stock > 0) {
+                StockMovement::create([
+                    'product_id' => $product->id,
+                    'type' => 'in',
+                    'quantity' => (int) $product->stock,
+                    'stock_before' => 0,
+                    'stock_after' => (int) $product->stock,
+                    'reference_type' => 'initial',
+                    'user_id' => auth()->guard('web')->id(),
+                    'notes' => 'Stok awal',
+                ]);
+            }
+        });
+
+        static::updated(function (Product $product): void {
+            if (! $product->wasChanged('stock')) {
+                return;
+            }
+
+            $before = (int) $product->getOriginal('stock');
+            $after = (int) $product->stock;
+
+            StockMovement::create([
+                'product_id' => $product->id,
+                'type' => $after > $before ? 'in' : 'out',
+                'quantity' => abs($after - $before),
+                'stock_before' => $before,
+                'stock_after' => $after,
+                'reference_type' => 'adjustment',
+                'user_id' => auth()->guard('web')->id(),
+                'notes' => 'Penyesuaian stok oleh admin',
+            ]);
+        });
+    }
 
     protected $fillable = [
         'category_id',
@@ -110,7 +156,7 @@ class Product extends Model implements HasMedia
 
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class)->orderBy('price_adjustment')->orderBy('id');
     }
 
     public function promotionItems(): HasMany
@@ -172,6 +218,15 @@ class Product extends Model implements HasMedia
             ->whereColumn('stock', '<=', 'low_stock_threshold');
     }
 
+    /**
+     * Products a shopper may see: active product in an active category.
+     */
+    public function scopeVisible($query)
+    {
+        return $query->where('products.is_active', true)
+            ->whereHas('category', fn ($q) => $q->where('is_active', true));
+    }
+
     public function scopeByCategory($query, $categoryId)
     {
         return $query->where('category_id', $categoryId);
@@ -179,11 +234,13 @@ class Product extends Model implements HasMedia
 
     public function scopeSearch($query, $search)
     {
-        $term = '%' . strtolower($search) . '%';
+        // Escape LIKE wildcards so "%" or "_" typed by the user match literally.
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($search)));
+        $term = '%' . $escaped . '%';
         return $query->where(function ($q) use ($term) {
-            $q->whereRaw('LOWER(name) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(description) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(sku) LIKE ?', [$term]);
+            $q->whereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$term])
+                ->orWhereRaw("LOWER(COALESCE(description, '')) LIKE ? ESCAPE '\\'", [$term])
+                ->orWhereRaw("LOWER(COALESCE(sku, '')) LIKE ? ESCAPE '\\'", [$term]);
         });
     }
 
@@ -204,22 +261,80 @@ class Product extends Model implements HasMedia
         ]);
     }
 
-    public function decrementStock(int $quantity, ?string $referenceType = null, ?int $referenceId = null): bool
+    /** True bila stok produk ini dikelola per varian. */
+    public function hasVariants(): bool
     {
-        if ($this->stock < $quantity) {
-            return false;
-        }
-        
-        StockMovement::record($this, 'out', $quantity, $referenceType, $referenceId);
-        $this->decrement('stock', $quantity);
-        
-        return true;
+        return $this->relationLoaded('variants')
+            ? $this->variants->isNotEmpty()
+            : $this->variants()->exists();
     }
 
-    public function incrementStock(int $quantity, ?string $referenceType = null, ?int $referenceId = null): void
+    /**
+     * Kurangi stok secara atomik. Untuk produk bervarian, stok varian DAN stok
+     * produk (= total stok varian) dikurangi bersamaan.
+     */
+    public function decrementStock(int $quantity, ?string $referenceType = null, ?int $referenceId = null, ?ProductVariant $variant = null): bool
     {
-        StockMovement::record($this, 'in', $quantity, $referenceType, $referenceId);
-        $this->increment('stock', $quantity);
+        if ($quantity < 1 || $this->stock < $quantity) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($quantity, $referenceType, $referenceId, $variant): bool {
+            if ($variant) {
+                $variantAffected = ProductVariant::whereKey($variant->getKey())
+                    ->where('product_id', $this->getKey())
+                    ->where('stock', '>=', $quantity)
+                    ->decrement('stock', $quantity);
+
+                if ($variantAffected === 0) {
+                    $variant->refresh();
+
+                    return false;
+                }
+            }
+
+            // Pengurangan atomik: gagal bila stok di database sudah tidak mencukupi.
+            $affected = static::withTrashed()->whereKey($this->getKey())
+                ->where('stock', '>=', $quantity)
+                ->decrement('stock', $quantity);
+
+            if ($affected === 0) {
+                $this->refresh();
+                // Batalkan pengurangan varian di atas.
+                throw_if($variant, new \RuntimeException('Stok produk tidak sinkron dengan stok varian.'));
+
+                return false;
+            }
+
+            StockMovement::record($this, 'out', $quantity, $referenceType, $referenceId, null, $variant?->getKey());
+            $this->stock -= $quantity;
+            $this->syncOriginalAttribute('stock');
+
+            if ($variant) {
+                $variant->stock -= $quantity;
+                $variant->syncOriginalAttribute('stock');
+            }
+
+            return true;
+        });
+    }
+
+    public function incrementStock(int $quantity, ?string $referenceType = null, ?int $referenceId = null, ?ProductVariant $variant = null): void
+    {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('Jumlah stok harus minimal 1.');
+        }
+
+        DB::transaction(function () use ($quantity, $referenceType, $referenceId, $variant): void {
+            if ($variant) {
+                ProductVariant::whereKey($variant->getKey())->increment('stock', $quantity);
+            }
+
+            StockMovement::record($this, 'in', $quantity, $referenceType, $referenceId, null, $variant?->getKey());
+            static::withTrashed()->whereKey($this->getKey())->increment('stock', $quantity);
+            $this->stock += $quantity;
+            $this->syncOriginalAttribute('stock');
+        });
     }
 
     public function incrementViewCount(): void

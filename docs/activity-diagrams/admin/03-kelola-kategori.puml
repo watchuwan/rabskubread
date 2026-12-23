@@ -1,0 +1,47 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Kategori
+|Admin|
+start
+:Membuka menu "Kategori";
+|Sistem|
+:Tampilkan tabel kategori
+(pencarian, filter induk & status aktif);
+|Admin|
+if (Aksi?) then (Tambah / Ubah)
+  :Mengisi nama, deskripsi, kategori induk,
+  urutan & status aktif;
+  |Sistem|
+  if (Nama wajib & slug unik?) then (ya)
+    :Buat slug otomatis & simpan;
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+elseif () then (Nonaktifkan)
+  |Admin|
+  :Matikan status aktif;
+  |Sistem|
+  :Simpan, produk di kategori ini
+  tidak tampil di toko;
+else (Hapus)
+  |Admin|
+  :Klik "Hapus" & konfirmasi;
+  |Sistem|
+  if (Kategori masih memiliki produk?) then (ya)
+    :Tolak & tampilkan notifikasi
+    "Pindahkan / hapus produknya dulu";
+  else (tidak)
+    :Hapus kategori;
+  endif
+endif
+|Admin|
+:Melihat tabel yang sudah diperbarui;
+stop
+@enduml

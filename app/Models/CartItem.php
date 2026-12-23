@@ -13,6 +13,7 @@ class CartItem extends Model
     protected $fillable = [
         'cart_id',
         'product_id',
+        'product_variant_id',
         'promotion_id',
         'quantity',
         'promotion_price',
@@ -47,5 +48,30 @@ class CartItem extends Model
     public function isInStock(): bool
     {
         return $this->product->stock >= $this->quantity;
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    /** Harga normal per unit: harga produk + selisih harga varian. */
+    public function basePrice(): float
+    {
+        return (float) ($this->product?->price ?? 0) + (float) ($this->variant?->price_adjustment ?? 0);
+    }
+
+    /** Stok yang tersedia untuk item ini (stok varian bila bervarian). */
+    public function availableStock(): int
+    {
+        return (int) ($this->product_variant_id ? ($this->variant?->stock ?? 0) : ($this->product?->stock ?? 0));
+    }
+
+    /** Nama untuk ditampilkan, mis. "Black Forest — Diameter 20 cm". */
+    public function displayName(): string
+    {
+        $name = $this->product?->name ?? 'Produk';
+
+        return $this->variant ? "{$name} — {$this->variant->name}" : $name;
     }
 }

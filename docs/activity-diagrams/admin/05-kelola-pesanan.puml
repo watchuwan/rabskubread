@@ -1,0 +1,65 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Pesanan
+|Admin|
+start
+:Membuka menu "Pesanan";
+|Sistem|
+:Tampilkan tabel pesanan
+(tanpa tombol buat pesanan baru);
+|Admin|
+:Mencari nomor pesanan / pelanggan atau
+memfilter status, pelanggan & data terhapus;
+:Membuka detail pesanan;
+|Sistem|
+:Tampilkan item (beserta varian), harga, diskon, PPN, total
+(hanya baca) & riwayat status;
+:Isi pilihan status hanya dengan
+transisi yang diizinkan;
+|Admin|
+if (Aksi?) then (Ubah status)
+  :Memilih status baru & catatan;
+  |Sistem|
+  if (Transisi diizinkan?) then (tidak)
+    :Tolak & tampilkan pesan;
+  else (ya)
+    :Jalankan transitionTo: isi waktu
+    dibayar / dikirim / selesai / batal;
+    :Catat riwayat status (admin);
+    if (Dibatalkan / refund sebelum dikirim?) then (ya)
+      :Kembalikan stok (ke varian yang dibeli)
+      & kuota voucher;
+    else (tidak)
+    endif
+    :Sinkronkan status pembayaran;
+    if (Selesai?) then (ya)
+      :Tambah poin loyalitas
+      & hadiah referral (pesanan pertama);
+    else (tidak)
+    endif
+  endif
+elseif () then (Ekspor)
+  |Admin|
+  :Klik "Ekspor CSV";
+  |Sistem|
+  :Unduh CSV (aman dari formula injection);
+else (Hapus)
+  |Admin|
+  :Klik "Hapus";
+  |Sistem|
+  if (Status dibatalkan / dikembalikan?) then (ya)
+    :Soft delete pesanan;
+  else (tidak)
+    :Tombol hapus tidak tersedia;
+  endif
+endif
+|Admin|
+stop
+@enduml

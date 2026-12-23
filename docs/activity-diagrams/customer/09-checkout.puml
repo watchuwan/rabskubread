@@ -1,0 +1,70 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Checkout Pesanan
+|Pengguna|
+start
+:Klik "Checkout" dari keranjang;
+|Sistem|
+if (Keranjang kosong?) then (ya)
+  :Kembali ke keranjang;
+  stop
+else (tidak)
+endif
+:Tampilkan alamat milik pelanggan, metode
+pengiriman yang mendukung semua produk,
+ringkasan promo, PPN 11% & total;
+|Pengguna|
+:Memilih alamat & metode pengiriman;
+if (Punya kode voucher?) then (ya)
+  :Memasukkan kode & klik "Pakai";
+  |Sistem|
+  if (Voucher aktif, dalam periode, kuota tersisa,
+  belum dipakai pelanggan & memenuhi min. belanja?) then (ya)
+    :Hitung diskon voucher;
+  else (tidak)
+    :Tampilkan alasan voucher ditolak;
+  endif
+  |Pengguna|
+else (tidak)
+endif
+:Klik "Buat Pesanan";
+|Sistem|
+:Mulai transaksi database;
+:Kunci baris produk & varian;
+if (Produk / varian masih aktif & stok cukup?) then (tidak)
+  :Batalkan transaksi;
+  :Tampilkan produk / varian yang bermasalah;
+  stop
+else (ya)
+endif
+:Hitung ulang di server: harga varian & promo terkini,
+ongkir dari metode, validasi ulang voucher
+(dikunci), alamat milik sendiri;
+:PPN = 11% x (subtotal - promo - voucher);
+:Total = subtotal - diskon + PPN + ongkir;
+:Simpan pesanan (status pending)
++ snapshot alamat & item (termasuk nama varian);
+:Kurangi stok varian & stok produk,
+catat di riwayat stok;
+if (Stok cukup?) then (tidak)
+  :Batalkan transaksi;
+  :Tampilkan "Stok X tidak mencukupi";
+  stop
+else (ya)
+endif
+:Catat pemakaian voucher;
+:Buat data pembayaran (pending);
+:Kosongkan keranjang;
+:Commit transaksi;
+:Minta Snap token ke Midtrans;
+:Arahkan ke halaman Pembayaran;
+|Pengguna|
+stop
+@enduml

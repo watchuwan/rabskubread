@@ -1,0 +1,43 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Ajak Teman (Referral)
+|Pengguna|
+start
+:Membuka menu "Ajak Teman";
+|Sistem|
+if (Login & email terverifikasi?) then (tidak)
+  :Arahkan ke Masuk / Verifikasi Email;
+  stop
+else (ya)
+endif
+:Buat kode referral bila belum ada;
+:Tampilkan kode, link /register?ref=KODE,
+daftar teman yang diajak & status hadiah;
+|Pengguna|
+:Menyalin & membagikan link ke teman;
+|Teman|
+:Membuka link & mendaftar;
+|Sistem|
+:Catat relasi referral (belum diberi hadiah);
+|Teman|
+:Memverifikasi email & berbelanja;
+|Sistem|
+:Pesanan teman berubah ke "Selesai";
+if (Pesanan selesai pertama teman
+& hadiah belum diberikan?) then (ya)
+  :Beri poin hadiah ke pengajak
+  & tandai referral sudah diberi hadiah;
+else (tidak)
+  :Tidak ada hadiah tambahan;
+endif
+|Pengguna|
+:Melihat poin hadiah di Poin Loyalitas;
+stop
+@enduml

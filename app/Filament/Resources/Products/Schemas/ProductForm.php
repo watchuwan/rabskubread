@@ -44,12 +44,18 @@ class ProductForm
                     ->label(__('filament.product.price')),
                 TextInput::make('stock')
                     ->required()
-                    ->numeric()
+                    ->integer()
                     ->minValue(0)
                     ->default(0)
-                    ->label(__('filament.product.stock')),
+                    ->label(__('filament.product.stock'))
+                    // Produk bervarian: stok = total stok varian, diubah lewat tab Varian.
+                    ->disabled(fn (?\App\Models\Product $record): bool => (bool) $record?->variants()->exists())
+                    ->dehydrated(fn (?\App\Models\Product $record): bool => ! $record?->variants()->exists())
+                    ->helperText(fn (?\App\Models\Product $record): ?string => $record?->variants()->exists()
+                        ? 'Stok dikelola per varian (total semua varian).'
+                        : null),
                 TextInput::make('low_stock_threshold')
-                    ->numeric()
+                    ->integer()
                     ->minValue(0)
                     ->default(5)
                     ->label(__('filament.product.low_stock_threshold')),

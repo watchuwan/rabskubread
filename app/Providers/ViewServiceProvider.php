@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -12,6 +13,12 @@ class ViewServiceProvider extends ServiceProvider
     {
         // Share settings to all views
         View::composer('*', function ($view) {
+            // Fresh install / before migrations: don't crash every page.
+            if (! cache()->has('app_settings') && ! Schema::hasTable('settings')) {
+                $view->with('settings', []);
+                return;
+            }
+
             $settings = cache()->remember('app_settings', 3600, function () {
                 $all = Setting::pluck('value', 'key')->toArray();
 

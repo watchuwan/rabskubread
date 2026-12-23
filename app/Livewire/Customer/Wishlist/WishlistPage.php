@@ -26,7 +26,8 @@ class WishlistPage extends Component
 
     public function removeItem(int $wishlistId): void
     {
-        $wishlist = Wishlist::findOrFail($wishlistId);
+        $wishlist = Wishlist::where('customer_id', auth()->guard('customer')->id())
+            ->findOrFail($wishlistId);
         $wishlist->delete();
         
         $this->loadWishlist();
@@ -36,10 +37,19 @@ class WishlistPage extends Component
 
     public function moveToCart(int $wishlistId): void
     {
-        $wishlist = Wishlist::with('product')->findOrFail($wishlistId);
+        $wishlist = Wishlist::with('product')
+            ->where('customer_id', auth()->guard('customer')->id())
+            ->findOrFail($wishlistId);
         
         if (!$wishlist->product->in_stock) {
             $this->dispatch('toast', message: 'Produk sedang habis', type: 'error');
+            return;
+        }
+
+        // Produk bervarian: pelanggan harus memilih varian di halaman produk.
+        if ($wishlist->product->variants()->active()->exists()) {
+            $this->dispatch('toast', message: 'Pilih varian terlebih dahulu', type: 'info');
+            $this->redirect(route('products.show', $wishlist->product->slug), navigate: true);
             return;
         }
 
@@ -49,7 +59,13 @@ class WishlistPage extends Component
         // Check if item already in cart, increment quantity instead of creating new
         $cartItem = \App\Models\CartItem::where('cart_id', $cart->id)
             ->where('product_id', $wishlist->product->id)
+            ->whereNull('product_variant_id')
             ->first();
+
+        if ($cartItem && $cartItem->quantity >= $wishlist->product->stock) {
+            $this->dispatch('toast', message: 'Jumlah di keranjang sudah mencapai stok tersedia', type: 'error');
+            return;
+        }
 
         if ($cartItem) {
             $cartItem->increment('quantity');
@@ -59,7 +75,6 @@ class WishlistPage extends Component
                 'cart_id' => $cart->id,
                 'product_id' => $wishlist->product->id,
                 'quantity' => 1,
-                'price' => $wishlist->product->price,
             ]);
             $message = 'Ditambahkan ke keranjang';
         }

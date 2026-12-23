@@ -4,100 +4,118 @@ namespace App\Livewire\Customer\Cart;
 
 use App\Models\Cart;
 use App\Models\CartItem;
-use App\Models\Voucher;
-use App\Services\PromotionService;
+use App\Services\OrderService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('layouts.customer')]
 class CartPage extends Component
 {
-    public $cartItems = [];
-    public $shippingMethods = [];
     public ?int $selectedShippingMethod = null;
+
+    #[Locked]
     public float $subtotal = 0;
+
+    #[Locked]
     public float $tax = 0;
+
+    #[Locked]
     public float $shippingCost = 0;
+
+    #[Locked]
     public float $total = 0;
-    public float $discount = 0;
+
+    #[Locked]
     public float $promotionDiscount = 0;
-    public string $voucherCode = '';
-    
+
+    /** Nama produk yang dihapus otomatis karena tidak lagi tersedia. */
+    #[Locked]
+    public array $removedProducts = [];
+
     // For delete confirmation modal
+    #[Locked]
     public ?int $itemToDelete = null;
+
+    #[Locked]
     public ?string $productNameToDelete = null;
-    
+
     // For clear cart modal
     public bool $showClearCartModal = false;
 
-    protected $listeners = ['cart-updated' => 'loadCart'];
+    protected $listeners = ['cart-updated' => '$refresh'];
 
-    public function mount(): void
+    private function customerId(): int
     {
-        $this->loadCart();
+        return (int) auth()->guard('customer')->id();
     }
 
-    public function loadCart(): void
+    /**
+     * Cari item keranjang MILIK pelanggan yang sedang login (cegah IDOR).
+     */
+    private function findOwnItem(int $cartItemId): CartItem
     {
-        $customer = auth()->guard('customer')->user();
-        $cart = Cart::with('items.product.category')->where('customer_id', $customer->id)->first();
+        return CartItem::whereKey($cartItemId)
+            ->whereHas('cart', fn ($q) => $q->where('customer_id', $this->customerId()))
+            ->firstOrFail();
+    }
 
-        if ($cart) {
-            $this->cartItems = $cart->items->load('product');
-            $this->loadShippingMethods();
-            $this->calculateTotals();
-        } else {
-            $this->cartItems = collect();
-            $this->shippingMethods = collect();
+    /**
+     * Muat ulang keranjang & hitung semua angka dari database.
+     *
+     * @return array{items: Collection, shippingMethods: Collection}
+     */
+    private function loadCart(): array
+    {
+        $cart = Cart::where('customer_id', $this->customerId())->first();
+
+        if (! $cart) {
             $this->resetTotals();
-        }
-    }
 
-    public function loadShippingMethods(): void
-    {
-        $productIds = $this->cartItems->pluck('product_id')->toArray();
-        
-        if (empty($productIds)) {
-            $this->shippingMethods = collect();
-            return;
+            return ['items' => collect(), 'shippingMethods' => collect()];
         }
-        
-        $this->shippingMethods = \App\Models\ShippingMethod::where('is_active', true)
-            ->whereHas('products', function ($query) use ($productIds) {
-                $query->whereIn('products.id', $productIds);
-            })
-            ->orderBy('sort_order', 'asc')
-            ->get()
-            ->filter(function ($method) use ($productIds) {
-                return $method->products()->whereIn('products.id', $productIds)->count() === count($productIds);
-            })
-            ->values();
-        
-        // Fallback ke PICKUP jika tidak ada shipping method
-        if ($this->shippingMethods->count() === 0) {
-            $pickupMethod = \App\Models\ShippingMethod::where('code', 'PICKUP')
-                ->where('is_active', true)
-                ->first();
-            
-            if ($pickupMethod) {
-                $this->shippingMethods = collect([$pickupMethod]);
-            }
-        }
-        
-        // Set default shipping method
-        if ($this->shippingMethods->count() > 0 && !$this->selectedShippingMethod) {
-            $this->selectedShippingMethod = $this->shippingMethods->first()->id;
-            $this->shippingCost = $this->shippingMethods->first()->cost;
-        }
-    }
 
-    public function updatedSelectedShippingMethod($value): void
-    {
-        $shippingMethod = \App\Models\ShippingMethod::find($value);
-        if ($shippingMethod) {
-            $this->shippingCost = $shippingMethod->cost;
-            $this->calculateTotals();
+        $items = $cart->items()
+            ->with(['product' => fn ($q) => $q->withTrashed()->with('category'), 'variant'])
+            ->get();
+
+        // Produk yang dihapus / dinonaktifkan admin dikeluarkan dari keranjang.
+        // Termasuk item yang variannya dihapus/dinonaktifkan, atau produk bervarian tanpa varian.
+        $unavailable = $items->filter(fn ($i) => ! $i->product || $i->product->trashed() || ! $i->product->is_active
+            || ($i->product_variant_id && (! $i->variant || ! $i->variant->is_active))
+            || (! $i->product_variant_id && $i->product->variants()->active()->exists()));
+        if ($unavailable->isNotEmpty()) {
+            $this->removedProducts = array_values(array_unique(array_merge(
+                $this->removedProducts,
+                $unavailable->map(fn ($i) => $i->product?->name ?? 'Produk')->all(),
+            )));
+            CartItem::whereIn('id', $unavailable->pluck('id'))->delete();
+            $items = $items->diff($unavailable)->values();
         }
+
+        $service = app(OrderService::class);
+        $priced = $service->priceCartItems($items);
+        $shippingMethods = $service->availableShippingMethods($priced['items']->pluck('product_id')->all());
+
+        $selected = $shippingMethods->firstWhere('id', $this->selectedShippingMethod) ?? $shippingMethods->first();
+        $this->selectedShippingMethod = $selected?->id;
+
+        $totals = OrderService::calculateTotals(
+            $priced['subtotal'],
+            $priced['promotion_discount'],
+            0, // voucher hanya dapat dipakai di halaman checkout
+            (float) ($selected?->cost ?? 0),
+        );
+
+        $this->subtotal = $totals['subtotal'];
+        $this->promotionDiscount = $totals['promotion_discount'];
+        $this->tax = $totals['tax'];
+        $this->shippingCost = $totals['shipping_cost'];
+        $this->total = $totals['total'];
+
+        return ['items' => $priced['items'], 'shippingMethods' => $shippingMethods];
     }
 
     public function updateQuantity(int $cartItemId, int $quantity): void
@@ -107,47 +125,52 @@ class CartPage extends Component
             return;
         }
 
-        $cartItem = CartItem::findOrFail($cartItemId);
+        $cartItem = $this->findOwnItem($cartItemId);
 
-        if ($quantity > $cartItem->product->stock) {
+        if (! $cartItem->product || $quantity > $cartItem->availableStock()) {
             $this->dispatch('toast', message: 'Jumlah melebihi stok tersedia', type: 'error');
             return;
         }
 
         $cartItem->update(['quantity' => $quantity]);
-        $this->loadCart();
 
         $this->dispatch('cart-updated');
         $this->dispatch('toast', message: 'Keranjang diperbarui', type: 'success');
     }
 
-    public function confirmDelete(int $cartItemId, string $productName): void
+    public function confirmDelete(int $cartItemId): void
     {
-        $this->itemToDelete = $cartItemId;
-        $this->productNameToDelete = $productName;
+        $cartItem = $this->findOwnItem($cartItemId);
+
+        $this->itemToDelete = $cartItem->id;
+        $this->productNameToDelete = $cartItem->product?->name;
         $this->dispatch('open-delete-modal');
     }
 
-    public function removeItem(int $cartItemId = null): void
+    public function removeItem(?int $cartItemId = null): void
     {
         $cartItemId = $cartItemId ?? $this->itemToDelete;
-        
-        if (!$cartItemId) {
+
+        if (! $cartItemId) {
             return;
         }
-        
-        $cartItem = CartItem::findOrFail($cartItemId);
-        $productName = $cartItem->product->name;
+
+        $cartItem = $this->findOwnItem($cartItemId);
+        $productName = $cartItem->product?->name ?? 'Produk';
         $cartItem->delete();
 
-        $this->loadCart();
         $this->dispatch('cart-updated');
         $this->dispatch('toast', message: "{$productName} dihapus dari keranjang", type: 'success');
-        
+
         // Close modal
         $this->itemToDelete = null;
         $this->productNameToDelete = null;
         $this->dispatch('close-delete-modal');
+    }
+
+    public function dismissRemovedNotice(): void
+    {
+        $this->removedProducts = [];
     }
 
     public function confirmClearCart(): void
@@ -157,72 +180,35 @@ class CartPage extends Component
 
     public function clearCart(): void
     {
-        $customer = auth()->guard('customer')->user();
-        $cart = Cart::where('customer_id', $customer->id)->first();
+        $cart = Cart::where('customer_id', $this->customerId())->first();
 
         if ($cart) {
             $itemCount = $cart->items()->count();
             $cart->items()->delete();
-            $this->discount = 0;
-            $this->voucherCode = '';
-            $this->loadCart();
             $this->dispatch('cart-updated');
             $this->dispatch('toast', message: "{$itemCount} produk dihapus dari keranjang", type: 'success');
         }
-        
+
         $this->showClearCartModal = false;
-    }
-
-    public function applyVoucher(): void
-    {
-        if (empty(trim($this->voucherCode))) {
-            $this->dispatch('toast', message: 'Masukkan kode voucher', type: 'error');
-            return;
-        }
-
-        $voucher = Voucher::where('code', strtoupper(trim($this->voucherCode)))->first();
-
-        if (!$voucher || !$voucher->isValid()) {
-            $this->dispatch('toast', message: 'Kode voucher tidak valid atau sudah kadaluarsa', type: 'error');
-            return;
-        }
-
-        $discountAmount = $voucher->calculateDiscount($this->subtotal);
-
-        if ($discountAmount <= 0) {
-            $this->dispatch('toast', message: 'Subtotal tidak memenuhi minimum order voucher ini (min. Rp ' . number_format($voucher->min_order_amount, 0, ',', '.') . ')', type: 'error');
-            return;
-        }
-
-        $this->discount = $discountAmount;
-        $this->calculateTotals();
-
-        $this->dispatch('toast', message: 'Voucher berhasil diterapkan! Diskon Rp ' . number_format($discountAmount, 0, ',', '.'), type: 'success');
-    }
-
-    public function calculateTotals(): void
-    {
-        $result = (new PromotionService())->applyToCartItems($this->cartItems);
-        $this->cartItems        = $result['items'];
-        $this->promotionDiscount = $result['promotion_discount'];
-
-        $this->subtotal = $this->cartItems->sum(fn ($item) => $item->product->price * $item->quantity);
-        $this->tax      = $this->subtotal * 0.11;
-        $this->total    = $this->subtotal - $this->promotionDiscount + $this->tax + $this->shippingCost - $this->discount;
     }
 
     public function resetTotals(): void
     {
-        $this->subtotal          = 0;
-        $this->tax               = 0;
-        $this->shippingCost      = 0;
-        $this->total             = 0;
-        $this->discount          = 0;
+        $this->subtotal = 0;
+        $this->tax = 0;
+        $this->shippingCost = 0;
+        $this->total = 0;
         $this->promotionDiscount = 0;
     }
 
     public function render(): \Illuminate\View\View
     {
-        return view('livewire.customer.cart.cart-page');
+        $data = $this->loadCart();
+
+        return view('livewire.customer.cart.cart-page', [
+            'cartItems' => $data['items'],
+            'shippingMethods' => $data['shippingMethods'],
+            'taxLabel' => OrderService::taxLabel(),
+        ]);
     }
 }

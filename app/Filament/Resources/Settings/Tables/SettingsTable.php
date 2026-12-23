@@ -56,6 +56,7 @@ class SettingsTable
                         'contact' => 'Contact',
                         'social'  => 'Social',
                         'seo'     => 'SEO',
+                        'theme'   => 'Theme',
                     ]),
 
                 SelectFilter::make('type')

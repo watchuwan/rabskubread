@@ -1,0 +1,46 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Moderasi Ulasan Produk
+|Pengguna|
+start
+:Mengirim ulasan produk;
+|Sistem|
+:Simpan ulasan (belum disetujui);
+|Admin|
+:Membuka menu "Ulasan Produk";
+|Sistem|
+:Tampilkan tabel ulasan
+(filter produk, pelanggan, rating, disetujui);
+|Admin|
+:Membuka ulasan & membaca isinya;
+if (Ulasan layak tampil?) then (ya)
+  :Klik "Edit", aktifkan "Disetujui"
+  & klik "Simpan";
+  |Sistem|
+  :Simpan is_approved = true
+  (approved_at diisi otomatis);
+  :Hitung ulang rating rata-rata
+  & jumlah ulasan produk;
+  :Ulasan tampil di halaman produk;
+else (tidak)
+  |Admin|
+  if (Spam / melanggar?) then (ya)
+    :Hapus ulasan;
+    |Sistem|
+    :Hapus data ulasan;
+    :Hitung ulang rating produk;
+  else (tidak)
+    |Admin|
+    :Biarkan tidak disetujui
+    (tidak tampil);
+  endif
+endif
+stop
+@enduml

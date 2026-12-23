@@ -1,0 +1,42 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola Voucher
+|Admin|
+start
+:Membuka menu "Voucher";
+|Sistem|
+:Tampilkan tabel voucher
+(filter tipe, aktif, berlaku / kedaluwarsa);
+|Admin|
+if (Aksi?) then (Tambah / Ubah)
+  :Mengisi kode, tipe (persen / nominal), nilai,
+  min. belanja, maks. diskon, kuota & periode;
+  |Sistem|
+  if (Kode unik, persen <= 100,
+  berakhir >= mulai?) then (ya)
+    :Simpan voucher
+    (kuota kosong / 0 = tanpa batas);
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+elseif () then (Nonaktifkan)
+  |Admin|
+  :Matikan status aktif;
+  |Sistem|
+  :Voucher tidak bisa dipakai di checkout;
+else (Hapus)
+  |Admin|
+  :Klik "Hapus" & konfirmasi;
+  |Sistem|
+  :Hapus voucher;
+endif
+|Admin|
+stop
+@enduml

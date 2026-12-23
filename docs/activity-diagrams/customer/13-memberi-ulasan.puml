@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Memberi Ulasan Produk
+|Pengguna|
+start
+:Membuka pesanan berstatus "Selesai";
+:Klik "Beri Ulasan" pada produk;
+|Sistem|
+if (Email terverifikasi?) then (tidak)
+  :Arahkan ke halaman Verifikasi Email;
+  stop
+elseif (Sudah pernah mengulas produk ini?) then (ya)
+  :Tampilkan ulasan yang ada (bisa diedit);
+else (tidak)
+endif
+|Pengguna|
+:Memilih rating & menulis ulasan;
+:Klik "Kirim";
+|Sistem|
+if (Rating 1-5 & ulasan 10-1000 karakter?) then (tidak)
+  :Tampilkan pesan error;
+  stop
+else (ya)
+  :Simpan ulasan (menunggu persetujuan admin);
+  :Tampilkan "Ulasan dikirim, menunggu moderasi";
+endif
+|Admin|
+:Menyetujui ulasan (use case Moderasi Ulasan);
+|Sistem|
+:Hitung ulang rating rata-rata
+& jumlah ulasan produk;
+stop
+@enduml

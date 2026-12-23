@@ -24,6 +24,8 @@ class CartCheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Jangan memanggil Midtrans sungguhan saat test.
+        config(['services.midtrans.server_key' => null]);
         $this->customer = Customer::factory()->create();
     }
 

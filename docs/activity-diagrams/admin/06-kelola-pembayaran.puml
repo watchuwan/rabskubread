@@ -1,0 +1,34 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat Pembayaran
+|Admin|
+start
+:Membuka menu "Pembayaran";
+|Sistem|
+:Tampilkan tabel pembayaran
+(nomor, pesanan, nominal, status, waktu bayar);
+|Admin|
+:Mencari nomor pembayaran / pesanan
+atau memfilter status;
+:Membuka detail pembayaran;
+|Sistem|
+:Tampilkan data & respons Midtrans
+(hanya baca);
+note right
+  Status pembayaran hanya berubah lewat
+  webhook Midtrans atau transisi status pesanan
+end note
+|Admin|
+if (Perlu mengubah status?) then (ya)
+  :Ubah status dari menu Pesanan;
+else (tidak)
+endif
+stop
+@enduml

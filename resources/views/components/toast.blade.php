@@ -4,6 +4,14 @@
         message: '',
         type: 'success',
         init() {
+            @foreach (['success', 'error', 'info', 'warning'] as $flashType)
+                @if (session($flashType))
+                    this.message = @js(session($flashType));
+                    this.type = @js($flashType);
+                    this.show = true;
+                    setTimeout(() => { this.show = false }, 5000);
+                @endif
+            @endforeach
             window.addEventListener('toast', (event) => {
                 this.message = event.detail.message || event.detail[0]?.message || 'Success';
                 this.type = event.detail.type || event.detail[0]?.type || 'success';

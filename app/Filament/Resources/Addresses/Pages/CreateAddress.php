@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateAddress extends CreateRecord
 {
     protected static string $resource = AddressResource::class;
+
+    protected function afterCreate(): void
+    {
+        AddressResource::enforceSingleDefault($this->getRecord());
+    }
 }

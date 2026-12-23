@@ -26,6 +26,11 @@ class WishlistButton extends Component
             return;
         }
 
+        if (! auth()->guard('customer')->user()->hasVerifiedEmail()) {
+            $this->redirect(route('verification.notice'), navigate: true);
+            return;
+        }
+
         $customerId = auth()->guard('customer')->id();
 
         if ($this->isInWishlist) {

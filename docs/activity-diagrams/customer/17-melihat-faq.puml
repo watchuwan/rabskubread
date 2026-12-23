@@ -1,0 +1,28 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat FAQ
+|Pengguna|
+start
+:Membuka halaman FAQ;
+|Sistem|
+:Ambil FAQ aktif & kelompokkan per kategori;
+:Tampilkan daftar pertanyaan (accordion);
+|Pengguna|
+:Klik pertanyaan;
+|Sistem|
+:Tampilkan jawaban;
+|Pengguna|
+if (Pertanyaan terjawab?) then (ya)
+  stop
+else (tidak)
+  :Menuju halaman Kontak;
+  stop
+endif
+@enduml

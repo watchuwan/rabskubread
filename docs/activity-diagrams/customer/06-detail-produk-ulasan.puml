@@ -1,0 +1,72 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat Detail Produk & Ulasan
+|Pengguna|
+start
+:Klik produk dari daftar / beranda;
+|Sistem|
+if (Produk aktif & kategorinya aktif?) then (tidak)
+  :Tampilkan halaman 404;
+  stop
+else (ya)
+  :Tambah jumlah dilihat (view_count);
+  :Tampilkan foto utama & thumbnail, harga,
+  stok, deskripsi, bahan & alergen;
+  if (Produk punya varian aktif?) then (ya)
+    :Tampilkan pilihan varian (harga & stok
+    tiap varian, varian habis tidak bisa dipilih);
+    :Pilih otomatis varian pertama yang ada stok;
+  else (tidak)
+  endif
+  :Tampilkan ulasan yang sudah disetujui
+  & distribusi rating;
+  :Tampilkan produk terkait yang aktif;
+endif
+|Pengguna|
+if (Aksi?) then (Ganti foto)
+  :Klik thumbnail;
+  |Sistem|
+  :Ganti foto utama;
+elseif () then (Pilih varian)
+  |Pengguna|
+  :Klik salah satu varian;
+  |Sistem|
+  :Perbarui harga & batas jumlah
+  sesuai stok varian;
+elseif () then (Beli)
+  |Pengguna|
+  :Atur jumlah dengan tombol - / +;
+  :Klik "Tambah ke Keranjang";
+  |Sistem|
+  if (Login & email terverifikasi?) then (tidak)
+    :Arahkan ke Masuk / Verifikasi Email;
+  elseif (Produk bervarian tetapi varian belum dipilih
+  atau varian bukan milik produk ini?) then (ya)
+    :Tampilkan "Pilih varian" / "Varian tidak tersedia";
+  elseif (Jumlah 1..stok varian / produk?) then (tidak)
+    :Tampilkan "Stok tidak mencukupi";
+  else (ya)
+    :Tambahkan ke keranjang (baris terpisah
+    per varian) & perbarui badge;
+  endif
+elseif () then (Wishlist)
+  |Pengguna|
+  :Klik ikon hati;
+  |Sistem|
+  :Tambah / hapus dari wishlist;
+else (Bandingkan)
+  |Pengguna|
+  :Klik "Bandingkan";
+  |Sistem|
+  :Menuju use case "Bandingkan Produk";
+endif
+|Pengguna|
+stop
+@enduml

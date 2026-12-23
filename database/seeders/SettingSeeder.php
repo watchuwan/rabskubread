@@ -315,7 +315,8 @@ class SettingSeeder extends Seeder
         ];
 
         foreach ($settings as $data) {
-            Setting::updateOrCreate(["key" => $data["key"]], $data);
+            // firstOrCreate: jangan menimpa pengaturan yang sudah diubah admin.
+            Setting::firstOrCreate(["key" => $data["key"]], $data);
         }
     }
 }

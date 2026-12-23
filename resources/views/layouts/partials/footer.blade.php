@@ -106,6 +106,11 @@
             <p class="text-neutral-500 text-xs text-center">
                 &copy; {{ date('Y') }} {{ $settings['app_name'] ?? 'Toko Roti' }}. All rights reserved.
             </p>
+            <p class="text-neutral-500 text-xs text-center mt-2 space-x-3">
+                <a href="{{ route('terms') }}" class="hover:text-amber-400 transition-colors">Syarat &amp; Ketentuan</a>
+                <span aria-hidden="true">·</span>
+                <a href="{{ route('privacy') }}" class="hover:text-amber-400 transition-colors">Kebijakan Privasi</a>
+            </p>
         </div>
     </div>
 </footer>

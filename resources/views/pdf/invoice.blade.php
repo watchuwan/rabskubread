@@ -61,12 +61,19 @@
                     <div class="info-row">{{ $order->customer->phone }}</div>
                 @endif
             </div>
-            @if($order->address)
+            @php($shipTo = $order->shippingAddressData())
+            @if($shipTo)
             <div class="info-block">
                 <div class="section-title">Alamat Pengiriman</div>
-                <div class="info-row">{{ $order->address->address }}</div>
-                <div class="info-row">{{ $order->address->city }}, {{ $order->address->province }}</div>
-                <div class="info-row">{{ $order->address->postal_code }}</div>
+                @if(!empty($shipTo['label']) || !empty($shipTo['recipient_name']))
+                    <div class="info-row"><strong>{{ $shipTo['recipient_name'] ?? '' }}</strong> {{ !empty($shipTo['label']) ? '(' . $shipTo['label'] . ')' : '' }}</div>
+                @endif
+                <div class="info-row">{{ $shipTo['street_address'] ?? '' }}</div>
+                <div class="info-row">{{ collect([$shipTo['district'] ?? null, $shipTo['city'] ?? null, $shipTo['state'] ?? null])->filter()->implode(', ') }}</div>
+                <div class="info-row">{{ $shipTo['postal_code'] ?? '' }}</div>
+                @if(!empty($shipTo['phone']))
+                    <div class="info-row">{{ $shipTo['phone'] }}</div>
+                @endif
             </div>
             @endif
             <div class="info-block">
@@ -94,7 +101,7 @@
             <tbody>
                 @foreach($order->items as $item)
                 <tr>
-                    <td>{{ $item->product->name }}</td>
+                    <td>{{ $item->product?->name ?? 'Produk tidak tersedia' }}@if($item->variant_name)<br><small>Varian: {{ $item->variant_name }}</small>@endif</td>
                     <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                     <td class="text-right">{{ $item->quantity }}</td>
                     <td class="text-right">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
@@ -108,16 +115,26 @@
                 <td>Subtotal</td>
                 <td class="text-right">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</td>
             </tr>
+            @if($order->promotion_discount > 0)
+            <tr>
+                <td>Diskon Promosi</td>
+                <td class="text-right" style="color:#059669;">- Rp {{ number_format($order->promotion_discount, 0, ',', '.') }}</td>
+            </tr>
+            @endif
+            @if($order->voucher_only_discount > 0)
+            <tr>
+                <td>Diskon Voucher</td>
+                <td class="text-right" style="color:#059669;">- Rp {{ number_format($order->voucher_only_discount, 0, ',', '.') }}</td>
+            </tr>
+            @endif
+            <tr>
+                <td>{{ \App\Services\OrderService::taxLabel() }}</td>
+                <td class="text-right">Rp {{ number_format($order->tax_amount, 0, ',', '.') }}</td>
+            </tr>
             <tr>
                 <td>Ongkos Kirim</td>
                 <td class="text-right">Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</td>
             </tr>
-            @if($order->voucher_discount > 0)
-            <tr>
-                <td>Diskon</td>
-                <td class="text-right" style="color:#059669;">- Rp {{ number_format($order->voucher_discount, 0, ',', '.') }}</td>
-            </tr>
-            @endif
             <tr class="total-row">
                 <td>Total</td>
                 <td class="text-right">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>

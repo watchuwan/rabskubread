@@ -207,9 +207,9 @@
                             />
                             <span class="text-sm text-neutral-600">
                                 Saya setuju dengan
-                                <a href="#" class="text-cream-600 hover:text-cream-700 underline">Syarat & Ketentuan</a>
+                                <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="text-cream-600 hover:text-cream-700 underline">Syarat & Ketentuan</a>
                                 dan
-                                <a href="#" class="text-cream-600 hover:text-cream-700 underline">Kebijakan Privasi</a>
+                                <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="text-cream-600 hover:text-cream-700 underline">Kebijakan Privasi</a>
                                 yang berlaku
                             </span>
                         </label>
@@ -233,7 +233,13 @@
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-neutral-900 truncate">{{ $item->product->name }}</p>
-                                        <p class="text-xs text-neutral-500">{{ $item->quantity }} x Rp {{ number_format($item->product->price, 0, ',', '.') }}</p>
+                                        @if($item->variant)<span class="block text-xs text-neutral-500" data-testid="item-variant">Varian: {{ $item->variant->name }}</span>@endif
+                                        <p class="text-xs text-neutral-500">
+                                            {{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}
+                                            @if($item->unit_price < \App\Services\OrderService::unitBasePrice($item))
+                                                <span class="line-through ml-1">Rp {{ number_format(\App\Services\OrderService::unitBasePrice($item), 0, ',', '.') }}</span>
+                                            @endif
+                                        </p>
                                     </div>
                                 </div>
                             @endforeach
@@ -245,10 +251,6 @@
                                 <span>Subtotal</span>
                                 <span class="font-medium">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                             </div>
-                            <div class="flex justify-between text-sm text-neutral-600">
-                                <span>Ongkos Kirim</span>
-                                <span class="font-medium">Rp {{ number_format($shippingCost, 0, ',', '.') }}</span>
-                            </div>
                             @if($promotionDiscount > 0)
                             <div class="flex justify-between text-sm text-success">
                                 <span>Diskon Promosi</span>
@@ -257,10 +259,18 @@
                             @endif
                             @if($discount > 0)
                             <div class="flex justify-between text-sm text-success">
-                                <span>Diskon Voucher <span class="text-xs font-normal">({{ strtoupper($voucherCode) }})</span></span>
+                                <span>Diskon Voucher <span class="text-xs font-normal">({{ $appliedVoucherCode }})</span></span>
                                 <span class="font-medium">- Rp {{ number_format($discount, 0, ',', '.') }}</span>
                             </div>
                             @endif
+                            <div class="flex justify-between text-sm text-neutral-600">
+                                <span>{{ $taxLabel }}</span>
+                                <span class="font-medium">Rp {{ number_format($tax, 0, ',', '.') }}</span>
+                            </div>
+                            <div class="flex justify-between text-sm text-neutral-600">
+                                <span>Ongkos Kirim</span>
+                                <span class="font-medium">Rp {{ number_format($shippingCost, 0, ',', '.') }}</span>
+                            </div>
                             <div class="border-t border-neutral-200 pt-3"></div>
                             <div class="flex justify-between text-lg font-bold text-neutral-900">
                                 <span>Total</span>
@@ -273,6 +283,12 @@
                             <label class="block text-sm font-medium text-neutral-700 mb-2">
                                 Kode Voucher
                             </label>
+                            @if($voucherId)
+                                <div class="flex items-center justify-between gap-2 p-3 bg-success/10 border border-success rounded-lg text-sm">
+                                    <span class="font-medium text-success">Voucher {{ $appliedVoucherCode }} diterapkan</span>
+                                    <button type="button" wire:click="removeVoucher" class="text-danger hover:underline">Hapus</button>
+                                </div>
+                            @else
                             <div class="flex gap-2">
                                 <input
                                     wire:model="voucherCode"
@@ -287,6 +303,7 @@
                                     Pakai
                                 </button>
                             </div>
+                            @endif
                         </div>
 
                         <!-- Place Order Button -->

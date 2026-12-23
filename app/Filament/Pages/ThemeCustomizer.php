@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\NavigationGroup;
 use App\Models\Setting;
 use BackedEnum;
+use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Select;
@@ -20,7 +21,10 @@ use UnitEnum;
 
 class ThemeCustomizer extends Page implements HasSchemas
 {
+    use HasPageShield;
     use InteractsWithSchemas;
+
+    public const HEX_COLOR_REGEX = '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/';
 
     protected string $view = 'filament.pages.theme-customizer';
 
@@ -118,26 +122,32 @@ class ThemeCustomizer extends Page implements HasSchemas
                         ColorPicker::make('theme_primary_color')
                             ->label(__('resources.theme_customizer.primary_color'))
                             ->helperText(__('resources.theme_customizer.primary_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_primary_hover')
                             ->label(__('resources.theme_customizer.primary_hover'))
                             ->helperText(__('resources.theme_customizer.primary_hover_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_accent_color')
                             ->label(__('resources.theme_customizer.accent_color'))
                             ->helperText(__('resources.theme_customizer.accent_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_bg_color')
                             ->label(__('resources.theme_customizer.bg_color'))
                             ->helperText(__('resources.theme_customizer.bg_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_text_color')
                             ->label(__('resources.theme_customizer.text_color'))
                             ->helperText(__('resources.theme_customizer.text_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_btn_text_color')
                             ->label(__('resources.theme_customizer.btn_text_color'))
                             ->helperText(__('resources.theme_customizer.btn_text_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                     ])
                     ->columns(3),
@@ -148,26 +158,32 @@ class ThemeCustomizer extends Page implements HasSchemas
                         ColorPicker::make('theme_navbar_bg')
                             ->label(__('resources.theme_customizer.navbar_bg'))
                             ->helperText(__('resources.theme_customizer.navbar_bg_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_footer_bg')
                             ->label(__('resources.theme_customizer.footer_bg'))
                             ->helperText(__('resources.theme_customizer.footer_bg_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_card_bg')
                             ->label(__('resources.theme_customizer.card_bg'))
                             ->helperText(__('resources.theme_customizer.card_bg_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_border_color')
                             ->label(__('resources.theme_customizer.border_color'))
                             ->helperText(__('resources.theme_customizer.border_color_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_hero_from')
                             ->label(__('resources.theme_customizer.hero_from'))
                             ->helperText(__('resources.theme_customizer.hero_from_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                         ColorPicker::make('theme_hero_to')
                             ->label(__('resources.theme_customizer.hero_to'))
                             ->helperText(__('resources.theme_customizer.hero_to_help'))
+                            ->regex(self::HEX_COLOR_REGEX)
                             ->live(),
                     ])
                     ->columns(3),

@@ -6,6 +6,16 @@
             <p class="text-neutral-600">Review pesanan Anda sebelum melanjutkan ke pembayaran</p>
         </div>
 
+        @if(count($removedProducts) > 0)
+            <div class="mb-6 p-4 bg-warning/10 border border-warning rounded-xl flex items-start justify-between gap-4">
+                <p class="text-sm text-neutral-700">
+                    Produk berikut tidak lagi tersedia dan telah dihapus dari keranjang:
+                    <span class="font-semibold">{{ implode(', ', $removedProducts) }}</span>
+                </p>
+                <button type="button" wire:click="dismissRemovedNotice" class="text-sm text-neutral-500 hover:text-neutral-700">Tutup</button>
+            </div>
+        @endif
+
         @if($cartItems->count() > 0)
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Cart Items -->
@@ -39,13 +49,14 @@
                                             <div>
                                                 <h3 class="font-semibold text-neutral-900 mb-1">
                                                     {{ $item->product->name }}
+                                                    @if($item->variant)<span class="block text-xs text-neutral-500" data-testid="item-variant">Varian: {{ $item->variant->name }}</span>@endif
                                                 </h3>
                                                 <p class="text-sm text-neutral-500">
-                                                    {{ $item->product->category->name }}
+                                                    {{ $item->product->category?->name }}
                                                 </p>
                                             </div>
                                             <button
-                                                wire:click="confirmDelete({{ $item->id }}, '{{ $item->product->name }}')"
+                                                wire:click="confirmDelete({{ $item->id }})"
                                                 class="text-neutral-400 hover:text-danger transition-colors"
                                                 title="Hapus item"
                                             >
@@ -86,10 +97,13 @@
                                             <!-- Price -->
                                             <div class="text-right">
                                                 <p class="text-lg font-bold text-neutral-900">
-                                                    Rp {{ number_format($item->subtotal, 0, ',', '.') }}
+                                                    Rp {{ number_format($item->line_total, 0, ',', '.') }}
                                                 </p>
                                                 <p class="text-xs text-neutral-500">
-                                                    Rp {{ number_format($item->product->price, 0, ',', '.') }} x {{ $item->quantity }}
+                                                    Rp {{ number_format($item->unit_price, 0, ',', '.') }} x {{ $item->quantity }}
+                                                    @if($item->unit_price < \App\Services\OrderService::unitBasePrice($item))
+                                                        <span class="line-through ml-1">Rp {{ number_format(\App\Services\OrderService::unitBasePrice($item), 0, ',', '.') }}</span>
+                                                    @endif
                                                 </p>
                                             </div>
                                         </div>
@@ -200,15 +214,22 @@
                                 <span class="font-medium">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                             </div>
 
+                            @if($promotionDiscount > 0)
+                            <div class="flex justify-between text-success">
+                                <span>Diskon Promosi</span>
+                                <span class="font-medium">- Rp {{ number_format($promotionDiscount, 0, ',', '.') }}</span>
+                            </div>
+                            @endif
+
                             <!-- Tax -->
                             <div class="flex justify-between text-neutral-600">
-                                <span>Pajak (11%)</span>
+                                <span>{{ $taxLabel }}</span>
                                 <span class="font-medium">Rp {{ number_format($tax, 0, ',', '.') }}</span>
                             </div>
 
                             <!-- Shipping -->
                             <div class="flex justify-between text-neutral-600">
-                                <span>Ongkos Kirim</span>
+                                <span>Ongkos Kirim <span class="text-xs">(estimasi)</span></span>
                                 <span class="font-medium">
                                     @if($shippingCost == 0)
                                         <span class="text-success">Gratis</span>
@@ -217,20 +238,6 @@
                                     @endif
                                 </span>
                             </div>
-
-                            @if($promotionDiscount > 0)
-                            <div class="flex justify-between text-success">
-                                <span>Diskon Promosi</span>
-                                <span class="font-medium">- Rp {{ number_format($promotionDiscount, 0, ',', '.') }}</span>
-                            </div>
-                            @endif
-
-                            @if($discount > 0)
-                            <div class="flex justify-between text-success">
-                                <span>Diskon Voucher <span class="text-xs font-normal">({{ strtoupper($voucherCode) }})</span></span>
-                                <span class="font-medium">- Rp {{ number_format($discount, 0, ',', '.') }}</span>
-                            </div>
-                            @endif
 
                             <!-- Divider -->
                             <div class="border-t border-neutral-200"></div>
@@ -242,25 +249,7 @@
                             </div>
                         </div>
 
-                        <!-- Voucher -->
-                        <div class="mb-6">
-                            <label class="block text-sm font-medium text-neutral-700 mb-2">
-                                Kode Voucher
-                            </label>
-                            <div class="flex gap-2">
-                                <input
-                                    wire:model="voucherCode"
-                                    placeholder="Masukkan kode voucher"
-                                    class="flex-1 border border-neutral-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cream-500"
-                                />
-                                <button
-                                    wire:click="applyVoucher"
-                                    class="btn-secondary text-sm py-2"
-                                >
-                                    Pakai
-                                </button>
-                            </div>
-                        </div>
+                        <p class="text-xs text-neutral-500 mb-4">Punya kode voucher? Masukkan di halaman checkout.</p>
 
                         <!-- Checkout Button -->
                         <a

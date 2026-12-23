@@ -1,6 +1,6 @@
-# Setup Email (SMTP) untuk Forgot Password
+# Setup Email (SMTP) untuk Verifikasi Email & Forgot Password
 
-Fitur forgot password memerlukan konfigurasi email untuk mengirim link reset password ke customer.
+Fitur **verifikasi email saat registrasi** dan **forgot password** memerlukan konfigurasi email untuk mengirim link ke customer.
 
 ## Opsi 1: Gmail SMTP (Recommended untuk Development)
 
@@ -89,6 +89,23 @@ MAIL_MAILER=log
 Email akan tersimpan di: `storage/logs/laravel.log`
 
 **Note:** Link reset password tetap bisa dicopy dari log untuk testing.
+
+---
+
+## Verifikasi Email Registrasi
+
+Setelah customer mendaftar di `/register`:
+
+1. Sistem menyimpan akun dengan `email_verified_at = null`, login otomatis, lalu mengarahkan ke `/email/verify`.
+2. Email **"Verifikasi Email - Toko Roti"** dikirim (`App\Notifications\CustomerVerifyEmailNotification`) berisi link bertanda tangan yang berlaku **60 menit** (`auth.verification.expire`).
+3. Sampai link diklik, halaman keranjang, checkout, pesanan, wishlist, profil, alamat & dashboard diarahkan ke `/email/verify`. Melihat produk tetap bisa.
+4. Di halaman `/email/verify` customer dapat **kirim ulang** email (maks. 3x per menit).
+5. Login via Google otomatis dianggap terverifikasi.
+6. Admin dapat memverifikasi manual lewat field **Email terverifikasi pada** di form Pelanggan.
+
+Validasi registrasi: password min. 8 karakter dan email dicek dengan `email:rfc,dns` (domain harus punya record DNS). Di environment `testing` cek DNS dilewati.
+
+**Mengetes tanpa SMTP:** dengan `MAIL_MAILER=log`, buka `storage/logs/laravel.log`, cari "Verifikasi Email", lalu salin URL `/email/verify/...` ke browser (dalam keadaan login sebagai customer tersebut).
 
 ---
 

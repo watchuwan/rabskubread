@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Customers\RelationManagers;
 
+use App\Filament\Resources\Addresses\AddressResource;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -99,10 +100,12 @@ class AddressesRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->after(fn ($record) => AddressResource::enforceSingleDefault($record)),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->after(fn ($record) => AddressResource::enforceSingleDefault($record)),
                 DeleteAction::make(),
             ])
             ->toolbarActions([

@@ -1,0 +1,71 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Registrasi & Verifikasi Email
+|Pengguna|
+start
+:Membuka halaman Daftar
+(opsional lewat link referral ?ref=KODE);
+|Sistem|
+if (Ada kode referral valid?) then (ya)
+  :Simpan kode referral di form;
+else (tidak)
+endif
+repeat
+  |Pengguna|
+  :Mengisi nama, email, password,
+  konfirmasi password;
+  :(Opsional) buka "Syarat & Ketentuan" atau
+  "Kebijakan Privasi" di tab baru;
+  :Centang persetujuan syarat;
+  :Klik "Daftar";
+  |Sistem|
+  :Validasi input (email valid & domain ada,
+  email belum terdaftar, password min. 8 karakter, cocok);
+  if (Valid?) then (tidak)
+    :Tampilkan pesan error pada field;
+  else (ya)
+  endif
+repeat while (Ada error?) is (ya) not (tidak)
+:Simpan data customer
+(email_verified_at = null, kode referral pribadi);
+if (Daftar lewat referral?) then (ya)
+  :Catat relasi referral
+  (hadiah diberikan saat pesanan pertama selesai);
+else (tidak)
+endif
+:Kirim email berisi link verifikasi
+bertanda tangan (berlaku 60 menit);
+:Login otomatis & arahkan
+ke halaman "Verifikasi Email";
+|Pengguna|
+:Membuka email & klik link verifikasi;
+|Sistem|
+if (Tanda tangan valid, belum kadaluarsa
+& hash email cocok?) then (tidak)
+  :Tampilkan 403 "Link tidak valid";
+  |Pengguna|
+  :Klik "Kirim Ulang Email Verifikasi";
+  |Sistem|
+  if (Melebihi 3x per menit?) then (ya)
+    :Tampilkan pesan "Terlalu banyak permintaan";
+  else (tidak)
+    :Kirim ulang email verifikasi;
+  endif
+  stop
+else (ya)
+  :Isi email_verified_at = sekarang;
+  :Arahkan ke Beranda dengan notifikasi
+  "Email berhasil diverifikasi";
+endif
+|Pengguna|
+:Dapat memakai keranjang, checkout, pesanan,
+wishlist, perbandingan, loyalitas & referral;
+stop
+@enduml

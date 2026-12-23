@@ -1,0 +1,54 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Login dengan Google (Socialite)
+|Pengguna|
+start
+:Klik "Masuk dengan Google";
+|Sistem|
+if (Provider = google?) then (tidak)
+  :Tampilkan 404;
+  stop
+else (ya)
+  :Redirect ke halaman persetujuan Google;
+endif
+|Google|
+:Pengguna memilih akun & memberi izin;
+:Kembali ke callback aplikasi;
+|Sistem|
+if (Callback valid?) then (tidak)
+  :Kembali ke halaman Masuk
+  dengan pesan gagal;
+  stop
+else (ya)
+endif
+if (Akun Google sudah tertaut?) then (ya)
+  :Ambil customer tertaut;
+elseif (Email sudah terdaftar?) then (ya)
+  if (Email akun lama belum diverifikasi?) then (ya)
+    :Ganti password akun lama dengan acak
+    (cegah pengambilalihan akun);
+  else (tidak)
+  endif
+  :Tautkan akun Google ke customer
+  & tandai email terverifikasi;
+else (tidak)
+  :Buat customer baru (password acak,
+  email langsung terverifikasi);
+  :Tautkan akun Google;
+endif
+if (Akun aktif?) then (tidak)
+  :Tampilkan "Akun dinonaktifkan";
+  stop
+else (ya)
+  :Login & catat last_login_at;
+  :Arahkan ke Beranda;
+endif
+stop
+@enduml

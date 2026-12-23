@@ -2,62 +2,30 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\User;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Component;
-use Filament\Forms\Components\TextInput;
-use Illuminate\Validation\ValidationException;
+use Filament\Facades\Filament;
 
+/**
+ * Admin login: email + password only.
+ *
+ * Logging in by name was removed because `users.name` is not unique, so a
+ * name could match the wrong account. Failure errors are reported on the
+ * real form field (`data.email`), which the parent page already does.
+ */
 class CustomLogin extends BaseLogin
 {
-    // protected function getLoginFormComponentName(): string
-    // {
-    //     return 'login';
-    // }
-
-    //     protected function getLoginValidationRules(): array
-    // {
-    //     return [
-    //         'login' => ['required'],
-    //         'password' => ['required'],
-    //     ];
-    // }
-    public function form(Schema $schema): Schema
+    public function authenticate(): ?LoginResponse
     {
-        return $schema
-            ->components([
-                // $this->getLoginFormComponent(),
-                $this->getEmailFormComponent(),
-                $this->getPasswordFormComponent(),
-                $this->getRememberFormComponent(),
-            ]);
+        $response = parent::authenticate();
+
+        $user = Filament::auth()->user();
+
+        if ($response !== null && $user instanceof User) {
+            $user->updateLastLogin();
+        }
+
+        return $response;
     }
-
-    protected function getEmailFormComponent(): Component
-    {
-        return TextInput::make('email')
-            ->label(__('auth.name_or_email'))
-            ->required()
-            ->autofocus();
-    }
-
-    protected function getCredentialsFromFormData(array $data): array
-    {
-        $loginType = filter_var($data['email'], FILTER_VALIDATE_EMAIL)
-            ? 'email'
-            : 'name';
-
-        return [
-            $loginType => $data['email'],
-            'password' => $data['password'],
-        ];
-    }
-
-    protected function throwFailureValidationException(): never
-    {
-        throw ValidationException::withMessages([
-            'data.login' => __('filament-panels::auth/pages/login.messages.failed'),
-        ]);
-    }
-
 }

@@ -13,7 +13,9 @@
                         <!-- Current Avatar -->
                         <div class="relative mb-4">
                             <div class="w-32 h-32 rounded-full overflow-hidden bg-cream-100 border-4 border-cream-200 shadow-lg">
-                                @if($avatar && Str::startsWith($avatar, 'http'))
+                                @if($photo)
+                                    <img src="{{ $photo->temporaryUrl() }}" alt="{{ $name }}" class="w-full h-full object-cover" />
+                                @elseif($avatar && Str::startsWith($avatar, 'http'))
                                     <img src="{{ $avatar }}" alt="{{ $name }}" class="w-full h-full object-cover" />
                                 @elseif($avatar)
                                     <img src="{{ Storage::url($avatar) }}" alt="{{ $name }}" class="w-full h-full object-cover" />
@@ -31,27 +33,24 @@
                                 <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                 </svg>
-                                <input type="file" wire:model="avatar" class="hidden" accept="image/*" />
+                                <input type="file" wire:model="photo" class="hidden" accept="image/*" />
                             </label>
                         </div>
                         
                         <!-- Upload Progress -->
-                        @if($avatar instanceof \Livewire\UploadedFile)
-                            <div class="w-full bg-neutral-200 rounded-full h-2 mb-3">
-                                <div class="bg-cream-500 h-2 rounded-full transition-all duration-300" 
-                                     style="width: {{ $avatar->progress() }}%"></div>
-                            </div>
-                            <p class="text-xs text-neutral-500 mb-3">Uploading... {{ $avatar->progress() }}%</p>
-                        @endif
-                        
+                        <p wire:loading wire:target="photo" class="text-xs text-neutral-500 mb-3">Mengunggah...</p>
+                        @error('photo')
+                            <p class="text-xs text-danger mb-3">{{ $message }}</p>
+                        @enderror
+
                         <!-- Action Buttons -->
-                        @if($avatar instanceof \Livewire\UploadedFile)
+                        @if($photo)
                             <div class="flex gap-2 mb-3">
                                 <button wire:click="updateAvatar" wire:loading.attr="disabled" class="btn-primary text-sm px-3 py-1.5 flex-1">
                                     <svg class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                     Simpan
                                 </button>
-                                <button wire:click="$set('avatar', null)" class="btn-secondary text-sm px-3 py-1.5 flex-1">
+                                <button wire:click="$set('photo', null)" class="btn-secondary text-sm px-3 py-1.5 flex-1">
                                     <svg class="w-4 h-4 inline mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                     Batal
                                 </button>
@@ -155,6 +154,7 @@
                                     Email <span class="text-danger">*</span>
                                 </label>
                                 <input wire:model="email" type="email" class="w-full border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cream-500 focus:border-cream-500" placeholder="nama@email.com" />
+                                <p class="mt-1 text-xs text-neutral-500">Jika email diubah, Anda harus memverifikasi email baru sebelum dapat berbelanja lagi.</p>
                                 @error('email')
                                     <p class="mt-1 text-sm text-danger">{{ $message }}</p>
                                 @enderror

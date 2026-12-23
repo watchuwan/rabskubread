@@ -9,6 +9,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class PromotionForm
@@ -49,6 +50,7 @@ class PromotionForm
                     ->label('Harga Promo (Rp)')
                     ->numeric()
                     ->required()
+                    ->minValue(0)
                     ->prefix('Rp'),
 
                 TextInput::make('min_quantity')
@@ -64,7 +66,8 @@ class PromotionForm
 
                 DateTimePicker::make('valid_until')
                     ->label('Berlaku Sampai')
-                    ->nullable(),
+                    ->nullable()
+                    ->afterOrEqual(fn (Get $get) => filled($get('valid_from')) ? 'valid_from' : null),
 
                 Toggle::make('is_active')
                     ->label('Aktif')
@@ -84,7 +87,10 @@ class PromotionForm
                                 ->relationship('product', 'name')
                                 ->searchable()
                                 ->preload()
-                                ->required(),
+                                ->required()
+                                // promotion_items has UNIQUE(promotion_id, product_id)
+                                ->distinct()
+                                ->disableOptionsWhenSelectedInSiblingRepeaterItems(),
                             TextInput::make('quantity')
                                 ->label('Qty')
                                 ->numeric()
@@ -94,7 +100,9 @@ class PromotionForm
                         ])
                         ->columns(2)
                         ->addActionLabel('Tambah Produk')
-                        ->minItems(1),
+                        ->minItems(1)
+                        // PromotionService::applyBundle() only uses the first item.
+                        ->maxItems(fn (Get $get): ?int => $get('type') === 'bundle' ? 1 : null),
                 ]),
         ]);
     }

@@ -8,6 +8,12 @@
         </div>
     @else
         <form wire:submit="submit" class="space-y-5">
+            {{-- Honeypot: disembunyikan dari pengunjung, biasanya diisi oleh bot --}}
+            <div class="hidden" aria-hidden="true">
+                <label for="contact-website">Website</label>
+                <input id="contact-website" wire:model="website" type="text" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
             <div>
                 <label class="block text-sm font-medium text-neutral-700 mb-2">Nama Lengkap <span class="text-danger">*</span></label>
                 <input wire:model="name" type="text" placeholder="John Doe"

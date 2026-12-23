@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ContactMessages\Tables;
 
+use App\Models\ContactMessage;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -62,8 +63,28 @@ class ContactMessagesTable
                     ]),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()
+                    ->mutateRecordDataUsing(function (array $data, ContactMessage $record): array {
+                        $record->markAsRead();
+
+                        return $record->attributesToArray();
+                    }),
+                EditAction::make('edit')
+                    ->label('Balas')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->modalHeading('Balas Pesan')
+                    ->modalSubmitActionLabel('Kirim Balasan')
+                    ->successNotificationTitle('Balasan terkirim ke email pengirim')
+                    ->mutateRecordDataUsing(function (array $data, ContactMessage $record): array {
+                        $record->markAsRead();
+
+                        return $record->attributesToArray();
+                    })
+                    ->using(function (ContactMessage $record, array $data): ContactMessage {
+                        $record->sendReply($data['reply']);
+
+                        return $record;
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

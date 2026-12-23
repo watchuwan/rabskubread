@@ -1,0 +1,49 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Kelola User Admin & Role (Shield)
+|Admin|
+start
+:Membuka menu "Pengguna" atau "Role";
+|Sistem|
+if (Super admin / punya izin?) then (tidak)
+  :Tampilkan 403;
+  stop
+else (ya)
+endif
+|Admin|
+if (Aksi?) then (Tambah / Ubah user)
+  :Mengisi nama, email, password, status & role;
+  |Sistem|
+  if (Mengubah akun sendiri: melepas role super admin
+  atau menonaktifkan diri?) then (ya)
+    :Tolak (cegah terkunci dari panel);
+  elseif (Valid?) then (ya)
+    :Simpan user & role;
+  else (tidak)
+    :Tampilkan pesan error;
+  endif
+elseif () then (Hapus user)
+  |Admin|
+  :Klik "Hapus";
+  |Sistem|
+  if (Menghapus akun sendiri?) then (ya)
+    :Tolak;
+  else (tidak)
+    :Hapus user;
+  endif
+else (Atur role)
+  |Admin|
+  :Mencentang izin resource, halaman & widget;
+  |Sistem|
+  :Simpan izin role;
+endif
+|Admin|
+stop
+@enduml

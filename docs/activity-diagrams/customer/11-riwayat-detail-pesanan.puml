@@ -1,0 +1,65 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Riwayat & Detail Pesanan
+|Pengguna|
+start
+:Membuka "Pesanan Saya";
+|Sistem|
+:Tampilkan pesanan milik pelanggan (10 per halaman);
+|Pengguna|
+:Memilih filter status (Semua, Menunggu, Diproses,
+Dikirim, Selesai, Dibatalkan, Dikembalikan);
+|Sistem|
+:Tampilkan pesanan sesuai status
+& simpan filter di URL;
+|Pengguna|
+:Klik salah satu pesanan;
+|Sistem|
+if (Pesanan milik pelanggan ini?) then (tidak)
+  :Tampilkan 403 / 404;
+  stop
+else (ya)
+  :Tampilkan item (beserta varian), alamat (snapshot),
+  ongkir, diskon, PPN, total & riwayat status;
+endif
+|Pengguna|
+if (Aksi?) then (Batalkan)
+  :Klik "Batalkan Pesanan";
+  |Sistem|
+  if (Status pending?) then (ya)
+    :Ubah ke "Dibatalkan", kembalikan stok
+    (ke varian yang dibeli) & voucher,
+    batalkan transaksi Midtrans;
+  else (tidak)
+    :Tampilkan "Pesanan yang sudah dibayar
+    tidak bisa dibatalkan, hubungi toko";
+  endif
+elseif () then (Bayar)
+  |Pengguna|
+  :Klik "Bayar Sekarang";
+  |Sistem|
+  :Menuju use case "Pembayaran";
+elseif () then (Pesan lagi)
+  |Pengguna|
+  :Klik "Pesan Lagi";
+  |Sistem|
+  :Tambahkan item yang masih aktif & ada stok
+  dengan varian yang sama (jumlah dibatasi stok);
+  :Lewati item yang variannya sudah tidak dijual;
+  :Tampilkan ringkasan item yang dilewati;
+else (Invoice)
+  |Pengguna|
+  :Klik "Unduh Invoice";
+  |Sistem|
+  :Menuju use case "Unduh Invoice";
+endif
+|Pengguna|
+stop
+@enduml

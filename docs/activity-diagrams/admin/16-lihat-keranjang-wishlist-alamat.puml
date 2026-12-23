@@ -1,0 +1,42 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFF8E7
+skinparam ActivityBorderColor #B7791F
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B7791F
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #7C5A1E
+title Melihat Keranjang, Wishlist & Alamat Pelanggan
+|Admin|
+start
+:Membuka menu data pelanggan;
+if (Menu?) then (Keranjang)
+  :Membuka menu "Keranjang";
+  |Sistem|
+  :Tampilkan keranjang aktif pelanggan
+  beserta item & total;
+elseif () then (Wishlist)
+  |Admin|
+  :Membuka menu "Wishlist";
+  |Sistem|
+  :Tampilkan produk yang diinginkan
+  pelanggan (filter pelanggan / produk);
+else (Alamat)
+  |Admin|
+  :Membuka menu "Alamat";
+  |Sistem|
+  :Tampilkan alamat pelanggan;
+  |Admin|
+  if (Menjadikan alamat sebagai utama?) then (ya)
+    |Sistem|
+    :Lepas status utama alamat lain
+    milik pelanggan yang sama;
+  else (tidak)
+  endif
+endif
+|Admin|
+:Gunakan data untuk analisis
+(produk diminati, wilayah pengiriman);
+stop
+@enduml

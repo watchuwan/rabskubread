@@ -91,7 +91,9 @@ class Voucher extends Model
             ->where('valid_from', '<=', now())
             ->where('valid_until', '>=', now())
             ->where(function ($q) {
+                // null atau 0 = tanpa batas (konsisten dengan isValid())
                 $q->whereNull('usage_limit')
+                    ->orWhere('usage_limit', 0)
                     ->orWhereColumn('usage_count', '<', 'usage_limit');
             });
     }

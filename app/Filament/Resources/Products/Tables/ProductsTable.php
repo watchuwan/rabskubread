@@ -5,11 +5,14 @@ namespace App\Filament\Resources\Products\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -92,15 +95,18 @@ class ProductsTable
                     }),
                 TernaryFilter::make('is_active')
                     ->label(__('filament.filters.is_active')),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EditAction::make()
                     ->label(__('filament.actions.edit')),
+                RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->label(__('filament.actions.bulk_delete')),
+                    RestoreBulkAction::make(),
                 ]),
             ]);
     }
