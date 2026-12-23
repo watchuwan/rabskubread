@@ -28,12 +28,12 @@ class ContactReplyNotification extends Notification
         $message = $this->contactMessage;
 
         return (new MailMessage)
-            ->subject('Re: ' . $message->subject . ' - ' . config('app.name'))
+            ->subject('Re: ' . $message->subject . ' - ' . \App\Support\StoreName::get())
             ->greeting('Halo ' . $message->name . ',')
             ->line('Terima kasih telah menghubungi kami. Berikut balasan dari tim kami:')
             ->line($message->reply)
             ->line('---')
             ->line('Pesan Anda: "' . $message->message . '"')
-            ->salutation('Salam hangat, ' . config('app.name'));
+            ->salutation('Salam hangat, ' . \App\Support\StoreName::get());
     }
 }

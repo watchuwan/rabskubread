@@ -3,6 +3,7 @@
 namespace App\Livewire\Customer\Auth;
 
 use App\Models\Customer;
+use App\Support\SafeMail;
 use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -35,8 +36,8 @@ class ForgotPasswordForm extends Component
         $this->resetLink = null;
         $broker = Password::broker('customers');
 
-        if (app()->environment('local')) {
-            // Development helper: create the token once and display the link instead of emailing it.
+        if (app()->environment('local') && ! SafeMail::deliversExternally()) {
+            // Development helper (email hanya ditulis ke log): tampilkan link reset di layar.
             $customer = Customer::where('email', $this->email)->first();
             if ($customer) {
                 $token = $broker->createToken($customer);
@@ -47,7 +48,8 @@ class ForgotPasswordForm extends Component
             }
         } else {
             // Status is intentionally ignored so the response never reveals whether the email exists.
-            $broker->sendResetLink(['email' => $this->email]);
+            // Kegagalan SMTP hanya dicatat; pesan tetap netral.
+            SafeMail::attempt(fn () => $broker->sendResetLink(['email' => $this->email]));
         }
 
         $this->status = self::NEUTRAL_MESSAGE;

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Customer\Profile;
 
+use App\Support\SafeMail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
@@ -123,8 +124,11 @@ class Profile extends Component
         $customer->save();
 
         if ($emailChanged) {
-            $customer->sendEmailVerificationNotification();
-            session()->flash('status', 'Email berhasil diubah. Silakan verifikasi email baru Anda.');
+            if (SafeMail::attempt(fn () => $customer->sendEmailVerificationNotification())) {
+                session()->flash('status', 'Email berhasil diubah. Silakan verifikasi email baru Anda.');
+            } else {
+                session()->flash('mail_error', 'Email berhasil diubah, tetapi email verifikasi gagal dikirim. Klik "Kirim Ulang Email Verifikasi".');
+            }
             $this->redirect(route('verification.notice'), navigate: true);
 
             return;

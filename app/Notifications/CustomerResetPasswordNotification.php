@@ -30,7 +30,7 @@ class CustomerResetPasswordNotification extends Notification
         ], false));
 
         return (new MailMessage)
-            ->subject('Reset Password - Toko Roti')
+            ->subject('Reset Password - ' . \App\Support\StoreName::get())
             ->greeting('Halo ' . $notifiable->name . '!')
             ->line('Anda menerima email ini karena kami menerima permintaan reset password untuk akun Anda.')
             ->action('Reset Password', $url)

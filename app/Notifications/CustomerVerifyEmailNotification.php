@@ -34,9 +34,9 @@ class CustomerVerifyEmailNotification extends Notification
         $expire = Config::get('auth.verification.expire', 60);
 
         return (new MailMessage)
-            ->subject('Verifikasi Email - Toko Roti')
+            ->subject('Verifikasi Email - ' . \App\Support\StoreName::get())
             ->greeting('Halo ' . $notifiable->name . '!')
-            ->line('Terima kasih telah mendaftar di Toko Roti. Silakan klik tombol di bawah untuk memverifikasi alamat email Anda.')
+            ->line('Terima kasih telah mendaftar di ' . \App\Support\StoreName::get() . '. Silakan klik tombol di bawah untuk memverifikasi alamat email Anda.')
             ->action('Verifikasi Email', $this->verificationUrl($notifiable))
             ->line("Link verifikasi ini akan kadaluarsa dalam {$expire} menit.")
             ->line('Jika Anda tidak merasa mendaftar, abaikan email ini.');

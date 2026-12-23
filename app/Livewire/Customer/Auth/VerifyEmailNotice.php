@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Customer\Auth;
 
+use App\Support\SafeMail;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -40,7 +41,13 @@ class VerifyEmailNotice extends Component
         }
 
         RateLimiter::hit($key, 60);
-        $customer->sendEmailVerificationNotification();
+
+        if (! SafeMail::attempt(fn () => $customer->sendEmailVerificationNotification())) {
+            $this->addError('resend', SafeMail::FAILED_MESSAGE);
+
+            return;
+        }
+
         $this->sent = true;
     }
 

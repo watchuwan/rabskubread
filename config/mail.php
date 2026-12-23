@@ -115,4 +115,18 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Alihkan Semua Email (mode testing)
+    |--------------------------------------------------------------------------
+    |
+    | Bila diisi, SEMUA email dikirim ke alamat ini (bukan ke penerima asli),
+    | subjek diberi tanda "[Untuk: penerima-asli]" dan CC/BCC dihapus.
+    | Cocok untuk domain demo Mailtrap yang hanya bisa mengirim ke pemilik akun.
+    | Kosongkan di produksi.
+    |
+    */
+
+    'redirect_to' => env('MAIL_REDIRECT_TO'),
+
 ];

@@ -25,16 +25,22 @@ class ContactMessage extends Model
         }
     }
 
-    /** Stores the admin reply and emails it to the sender. */
+    /**
+     * Emails the admin reply to the sender, then stores it as replied.
+     * Bila email gagal terkirim, exception SMTP diteruskan dan pesan TIDAK
+     * ditandai "dibalas" (admin bisa mencoba lagi).
+     */
     public function sendReply(string $reply): void
     {
+        $this->reply = $reply;
+
+        Notification::route('mail', $this->email)
+            ->notify(new ContactReplyNotification($this));
+
         $this->update([
             'reply' => $reply,
             'status' => 'replied',
             'replied_at' => now(),
         ]);
-
-        Notification::route('mail', $this->email)
-            ->notify(new ContactReplyNotification($this));
     }
 }

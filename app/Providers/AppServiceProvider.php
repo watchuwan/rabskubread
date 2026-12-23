@@ -27,6 +27,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Mode testing: alihkan semua email ke satu alamat (config mail.redirect_to).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function (\Illuminate\Mail\Events\MessageSending $event): void {
+            \App\Support\MailRedirect::apply($event->message);
+        });
+
+        // Catat setiap email yang diterima server SMTP (memudahkan cek pengiriman Mailtrap).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, function (\Illuminate\Mail\Events\MessageSent $event): void {
+            if (in_array(config('mail.default'), ['log', 'array'], true)) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\Log::info('Email terkirim', [
+                'to' => collect($event->message->getTo())->map(fn ($a) => $a->getAddress())->implode(', '),
+                'original_to' => $event->message->getHeaders()->get(\App\Support\MailRedirect::HEADER)?->getBodyAsString(),
+                'subject' => $event->message->getSubject(),
+                'mailer' => config('mail.default'),
+            ]);
+        });
+
         // `settings` is shared with every view (cached) by ViewServiceProvider.
 
         // Re-apply these on Livewire update requests (they only run when the

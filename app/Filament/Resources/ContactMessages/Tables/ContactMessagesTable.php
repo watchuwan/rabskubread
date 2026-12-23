@@ -7,10 +7,12 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class ContactMessagesTable
 {
@@ -80,8 +82,21 @@ class ContactMessagesTable
 
                         return $record->attributesToArray();
                     })
-                    ->using(function (ContactMessage $record, array $data): ContactMessage {
-                        $record->sendReply($data['reply']);
+                    ->using(function (ContactMessage $record, array $data, EditAction $action): ContactMessage {
+                        try {
+                            $record->sendReply($data['reply']);
+                        } catch (TransportExceptionInterface $e) {
+                            report($e);
+                            $record->refresh();
+
+                            Notification::make()
+                                ->danger()
+                                ->title('Balasan gagal dikirim')
+                                ->body('Server email menolak atau tidak dapat dihubungi. Balasan belum disimpan; silakan coba lagi.')
+                                ->send();
+
+                            $action->halt();
+                        }
 
                         return $record;
                     }),

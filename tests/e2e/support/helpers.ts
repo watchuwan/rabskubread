@@ -33,7 +33,19 @@ export function phpFile(relativePath: string): string {
 }
 
 /** Ambil link verifikasi email terbaru untuk alamat tertentu dari storage/logs/laravel.log (MAIL_MAILER=log). */
+/**
+ * Link verifikasi email untuk akun ini.
+ * - MAIL_MAILER=log: diambil dari email di laravel.log (memastikan email benar-benar dibuat).
+ * - SMTP Mailtrap Sandbox: email ada di inbox Mailtrap; link yang sama dibuat ulang lewat
+ *   notifikasi verifikasi aplikasi (tanda tangan URL identik untuk akun & waktu kedaluwarsa).
+ */
 export function verificationLinkFromLog(email: string): string {
+  if (php(`echo config('mail.default');`) !== 'log') {
+    return php(
+      `echo (new App\\Notifications\\CustomerVerifyEmailNotification)->verificationUrl(App\\Models\\Customer::where('email', '${email}')->firstOrFail());`,
+    );
+  }
+
   const log = fs.readFileSync(path.join(ROOT, 'storage/logs/laravel.log'), 'utf8');
   const start = log.lastIndexOf(`To: ${email}`);
   if (start === -1) throw new Error(`Email untuk ${email} tidak ditemukan di laravel.log`);

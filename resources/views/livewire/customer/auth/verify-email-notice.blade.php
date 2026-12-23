@@ -20,6 +20,12 @@
                 </div>
             @endif
 
+            @if(session('mail_error'))
+                <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700" role="alert">
+                    {{ session('mail_error') }}
+                </div>
+            @endif
+
             @if($sent)
                 <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-sm text-green-800">
                     Link verifikasi baru telah dikirim. Silakan cek kotak masuk atau folder spam.

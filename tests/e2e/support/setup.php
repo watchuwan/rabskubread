@@ -8,8 +8,13 @@ use App\Models\Product;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
-if (! in_array(config('mail.default'), ['log', 'array'], true)) {
-    throw new RuntimeException('E2E dibatalkan: MAIL_MAILER harus log/array agar tidak mengirim email sungguhan.');
+// Email tidak boleh terkirim ke alamat sungguhan: hanya log/array, atau SMTP
+// Mailtrap Sandbox (semua email ditangkap di inbox Mailtrap).
+$mailtrapSandbox = config('mail.default') === 'smtp'
+    && str_ends_with((string) config('mail.mailers.smtp.host'), 'sandbox.smtp.mailtrap.io');
+
+if (! in_array(config('mail.default'), ['log', 'array'], true) && ! $mailtrapSandbox) {
+    throw new RuntimeException('E2E dibatalkan: MAIL_MAILER harus log/array atau SMTP Mailtrap Sandbox agar tidak mengirim email sungguhan.');
 }
 
 Cache::flush(); // reset rate limiter (login, kontak) & cache pengaturan

@@ -4,6 +4,7 @@ namespace App\Livewire\Customer\Auth;
 
 use App\Models\Customer;
 use App\Models\Referral;
+use App\Support\SafeMail;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -94,8 +95,11 @@ class RegisterForm extends Component
             return $customer;
         });
 
-        // Triggers SendEmailVerificationNotification -> CustomerVerifyEmailNotification
-        event(new Registered($customer));
+        // Triggers SendEmailVerificationNotification -> CustomerVerifyEmailNotification.
+        // Akun tetap dibuat walau email gagal terkirim; pengguna bisa "Kirim Ulang".
+        if (! SafeMail::attempt(fn () => event(new Registered($customer)))) {
+            session()->flash('mail_error', 'Akun berhasil dibuat, tetapi email verifikasi gagal dikirim. Klik "Kirim Ulang Email Verifikasi".');
+        }
 
         auth()->guard('customer')->login($customer, remember: true);
 
